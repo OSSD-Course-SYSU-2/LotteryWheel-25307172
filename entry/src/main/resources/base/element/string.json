@@ -1,0 +1,80 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Lottery Wheel Module"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Lottery Wheel Application"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "幸运大转盘"
+    },
+    {
+      "name": "text_confirm",
+      "value": "确定"
+    },
+    {
+      "name": "text_yes",
+      "value": "是"
+    },
+    {
+      "name": "text_no",
+      "value": "否"
+    },
+    {
+      "name": "text_accept",
+      "value": "开心收下"
+    },
+    {
+      "name": "dialog_title_congrats",
+      "value": "恭喜中奖！"
+    },
+    {
+      "name": "prize_taobao_coupon",
+      "value": "淘宝500元券"
+    },
+    {
+      "name": "prize_jd_coupon",
+      "value": "京东100元券"
+    },
+    {
+      "name": "prize_pdd_coupon",
+      "value": "拼多多3元券"
+    },
+    {
+      "name": "prize_100_cash",
+      "value": "100元现金"
+    },
+    {
+      "name": "prize_50_cash",
+      "value": "50元现金"
+    },
+    {
+      "name": "prize_10_cash",
+      "value": "10元现金"
+    },
+    {
+      "name": "prize_5_cash",
+      "value": "5元现金"
+    },
+    {
+      "name": "prize_1_cash",
+      "value": "1元现金"
+    },
+    {
+      "name": "message_coupon_template",
+      "value": "恭喜抽到 %s 的消费券，是否要前往 %s 使用？"
+    },
+    {
+      "name": "message_cash_template",
+      "value": "恭喜获得 %d 元现金奖励！"
+    },
+    {
+      "name": "webview_loading",
+      "value": "加载中..."
+    }
+  ]
+}

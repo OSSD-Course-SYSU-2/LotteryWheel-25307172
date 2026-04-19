@@ -1,0 +1,80 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Lottery Wheel Module"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Lottery Wheel Application"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Lucky Wheel"
+    },
+    {
+      "name": "text_confirm",
+      "value": "Confirm"
+    },
+    {
+      "name": "text_yes",
+      "value": "Yes"
+    },
+    {
+      "name": "text_no",
+      "value": "No"
+    },
+    {
+      "name": "text_accept",
+      "value": "Accept"
+    },
+    {
+      "name": "dialog_title_congrats",
+      "value": "Congratulations!"
+    },
+    {
+      "name": "prize_taobao_coupon",
+      "value": "Taobao 500 Coupon"
+    },
+    {
+      "name": "prize_jd_coupon",
+      "value": "JD 100 Coupon"
+    },
+    {
+      "name": "prize_pdd_coupon",
+      "value": "PDD 3 Coupon"
+    },
+    {
+      "name": "prize_100_cash",
+      "value": "100 Cash"
+    },
+    {
+      "name": "prize_50_cash",
+      "value": "50 Cash"
+    },
+    {
+      "name": "prize_10_cash",
+      "value": "10 Cash"
+    },
+    {
+      "name": "prize_5_cash",
+      "value": "5 Cash"
+    },
+    {
+      "name": "prize_1_cash",
+      "value": "1 Cash"
+    },
+    {
+      "name": "message_coupon_template",
+      "value": "You won a %s coupon! Go to %s?"
+    },
+    {
+      "name": "message_cash_template",
+      "value": "You won %d cash reward!"
+    },
+    {
+      "name": "webview_loading",
+      "value": "Loading..."
+    }
+  ]
+}

@@ -1,0 +1,971 @@
+Ôr@Ÿªassertions¤code´customTransformCache¬dependencies¢id¤meta±moduleSideEffects¬originalCode±originalSourcemap«resolvedIds®sourcemapChainµsyntheticNamedExportsµtransformDependencies®transformFiles¨cacheAstÔrAÚMë/*
+ * Copyright (c) 2023 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import CommonConstants from '../common/constants/CommonConstants';
+import { EnumeratedValue } from '../common/constants/CommonConstants';
+import ColorConstants from '../common/constants/ColorConstants';
+import PrizeData, { PrizeType } from './PrizeData';
+import FillArcData from './FillArcData';
+import Logger from '../common/utils/Logger';
+import CheckEmptyUtils from '../common/utils/CheckEmptyUtils';
+/**
+ * Prize text info for multi-line display.
+ */
+class PrizeTextInfo {
+    constructor() {
+        this.line1 = ''; // ç¬¬ä¸€è¡Œï¼ˆå¹³å°åæˆ–é‡‘é¢ï¼‰
+        this.line2 = ''; // ç¬¬äºŒè¡Œï¼ˆåˆ¸/ç°é‡‘ï¼‰
+        this.icon = ''; // å›¾æ ‡
+        this.isHighValue = false; // æ˜¯å¦é«˜é¢ç°é‡‘
+    }
+}
+/**
+ * Canvas drawing method class.
+ */
+export default class DrawModel {
+    constructor() {
+        this.startAngle = 0;
+        this.avgAngle = CommonConstants.CIRCLE / CommonConstants.COUNT;
+        this.screenWidth = 0;
+        this.screenHeight = 0;
+        // ==================== å­—å·é…ç½® ====================
+        // åŠ¨æ€å­—å·ç³»æ•°ï¼šåŠå¾„ Ã— 0.34ï¼ˆé€‚ä¸­å­—ä½“å¤§å°ï¼Œæ¸…æ™°å¯è¯»ï¼‰
+        this.FONT_SIZE_FACTOR = 0.34;
+        // è¡Œé—´è·ç³»æ•°ï¼šå­—å· Ã— 0.28ï¼ˆå¢å¤§è¡Œé—´è·ï¼Œé¿å…é‡å ï¼‰
+        this.LINE_SPACING_FACTOR = 0.28;
+    }
+    /**
+     * Draw the raffle round turntable.
+     */
+    draw(canvasContext, screenWidth, screenHeight) {
+        if (CheckEmptyUtils.isEmptyObj(canvasContext)) {
+            Logger.error('[DrawModel][draw] canvasContext is empty.');
+            return;
+        }
+        this.canvasContext = canvasContext;
+        this.screenWidth = screenWidth;
+        this.screenHeight = screenHeight;
+        // é‡ç½®èµ·å§‹è§’åº¦ï¼Œç¡®ä¿æ¯æ¬¡ç»˜åˆ¶éƒ½ä»æ­£ç¡®çš„ä½ç½®å¼€å§‹
+        this.startAngle = 0;
+        this.canvasContext.clearRect(0, 0, this.screenWidth, screenHeight);
+        this.canvasContext.translate(this.screenWidth / CommonConstants.TWO, screenHeight / CommonConstants.TWO);
+        this.drawFlower();
+        this.drawOutCircle();
+        this.drawInnerCircle();
+        this.drawInnerArc();
+        this.drawArcText();
+        this.canvasContext.translate(-this.screenWidth / CommonConstants.TWO, -screenHeight / CommonConstants.TWO);
+    }
+    /**
+     * Method of drawing arcs.
+     */
+    fillArc(fillArcData, fillColor) {
+        if (CheckEmptyUtils.isEmptyObj(fillArcData) || CheckEmptyUtils.isEmptyStr(fillColor)) {
+            Logger.error('[DrawModel][fillArc] fillArcData or fillColor is empty.');
+            return;
+        }
+        if (this.canvasContext !== undefined) {
+            this.canvasContext.beginPath();
+            this.canvasContext.fillStyle = fillColor;
+            this.canvasContext.arc(fillArcData.x, fillArcData.y, fillArcData.radius, fillArcData.startAngle, fillArcData.endAngle);
+            this.canvasContext.fill();
+        }
+    }
+    /**
+     * Painted outer disc petal.
+     */
+    drawFlower() {
+        let beginAngle = this.startAngle + this.avgAngle;
+        const pointY = this.screenWidth * CommonConstants.FLOWER_POINT_Y_RATIOS;
+        const radius = this.screenWidth * CommonConstants.FLOWER_RADIUS_RATIOS;
+        const innerRadius = this.screenWidth * CommonConstants.FLOWER_INNER_RATIOS;
+        for (let i = 0; i < CommonConstants.COUNT; i++) {
+            this.canvasContext?.save();
+            this.canvasContext?.rotate(beginAngle * Math.PI / CommonConstants.HALF_CIRCLE);
+            this.fillArc(new FillArcData(0, -pointY, radius, 0, Math.PI * CommonConstants.TWO), ColorConstants.FLOWER_OUT_COLOR);
+            this.fillArc(new FillArcData(0, -pointY, innerRadius, 0, Math.PI * CommonConstants.TWO), ColorConstants.FLOWER_INNER_COLOR);
+            beginAngle += this.avgAngle;
+            this.canvasContext?.restore();
+        }
+    }
+    /**
+     * Draw outer disc, small circle.
+     */
+    drawOutCircle() {
+        this.fillArc(new FillArcData(0, 0, this.screenWidth * CommonConstants.OUT_CIRCLE_RATIOS, 0, Math.PI * CommonConstants.TWO), ColorConstants.OUT_CIRCLE_COLOR);
+        let beginAngle = this.startAngle;
+        for (let i = 0; i < CommonConstants.SMALL_CIRCLE_COUNT; i++) {
+            this.canvasContext?.save();
+            this.canvasContext?.rotate(beginAngle * Math.PI / CommonConstants.HALF_CIRCLE);
+            this.fillArc(new FillArcData(this.screenWidth * CommonConstants.SMALL_CIRCLE_RATIOS, 0, CommonConstants.SMALL_CIRCLE_RADIUS, 0, Math.PI * CommonConstants.TWO), ColorConstants.WHITE_COLOR);
+            beginAngle = beginAngle + CommonConstants.CIRCLE / CommonConstants.SMALL_CIRCLE_COUNT;
+            this.canvasContext?.restore();
+        }
+    }
+    /**
+     * Draw the inner disc.
+     */
+    drawInnerCircle() {
+        this.fillArc(new FillArcData(0, 0, this.screenWidth * CommonConstants.INNER_CIRCLE_RATIOS, 0, Math.PI * CommonConstants.TWO), ColorConstants.INNER_CIRCLE_COLOR);
+        this.fillArc(new FillArcData(0, 0, this.screenWidth * CommonConstants.INNER_WHITE_CIRCLE_RATIOS, 0, Math.PI * CommonConstants.TWO), ColorConstants.WHITE_COLOR);
+    }
+    /**
+     * Draw the interior fan-shaped raffle area.
+     */
+    drawInnerArc() {
+        let colors = ColorConstants.ARC_COLORS;
+        let radius = this.screenWidth * CommonConstants.INNER_ARC_RATIOS;
+        for (let i = 0; i < CommonConstants.COUNT; i++) {
+            this.fillArc(new FillArcData(0, 0, radius, this.startAngle * Math.PI / CommonConstants.HALF_CIRCLE, (this.startAngle + this.avgAngle) * Math.PI / CommonConstants.HALF_CIRCLE), colors[i]);
+            this.canvasContext?.lineTo(0, 0);
+            this.canvasContext?.fill();
+            this.startAngle += this.avgAngle;
+        }
+    }
+    /**
+     * Get prize text info for display.
+     * å¥–é¡¹é¡ºåºï¼ˆæ¶ˆè´¹åˆ¸ä¸ç°é‡‘äº¤å‰åˆ†å¸ƒï¼‰ï¼š
+     * 0. æ·˜å®500å…ƒåˆ¸ (æƒé‡ 26.67)
+     * 1. 100å…ƒç°é‡‘ (æƒé‡ 0.2)
+     * 2. äº¬ä¸œ100å…ƒåˆ¸ (æƒé‡ 26.67)
+     * 3. 50å…ƒç°é‡‘ (æƒé‡ 0.8)
+     * 4. æ‹¼å¤šå¤š3å…ƒåˆ¸ (æƒé‡ 26.67)
+     * 5. 1å…ƒç°é‡‘ (æƒé‡ 10)
+     * 6. 10å…ƒç°é‡‘ (æƒé‡ 3)
+     * 7. 5å…ƒç°é‡‘ (æƒé‡ 6)
+     */
+    getPrizeTextInfo(index) {
+        let info = new PrizeTextInfo();
+        switch (index) {
+            case 0: // æ·˜å®500å…ƒåˆ¸
+                info.line1 = 'æ·˜å®';
+                info.line2 = '500å…ƒåˆ¸';
+                info.icon = 'ğŸ›’';
+                info.isHighValue = false;
+                break;
+            case 1: // 100å…ƒç°é‡‘ (é«˜é¢)
+                info.line1 = 'Â¥100';
+                info.line2 = 'ç°é‡‘';
+                info.icon = 'ğŸ’°';
+                info.isHighValue = true;
+                break;
+            case 2: // äº¬ä¸œ100å…ƒåˆ¸
+                info.line1 = 'äº¬ä¸œ';
+                info.line2 = '100å…ƒåˆ¸';
+                info.icon = 'ğŸ›ï¸';
+                info.isHighValue = false;
+                break;
+            case 3: // 50å…ƒç°é‡‘
+                info.line1 = 'Â¥50';
+                info.line2 = 'ç°é‡‘';
+                info.icon = 'ğŸ’µ';
+                info.isHighValue = false;
+                break;
+            case 4: // æ‹¼å¤šå¤š3å…ƒåˆ¸
+                info.line1 = 'æ‹¼å¤šå¤š';
+                info.line2 = '3å…ƒåˆ¸';
+                info.icon = 'ğŸ';
+                info.isHighValue = false;
+                break;
+            case 5: // 1å…ƒç°é‡‘
+                info.line1 = 'Â¥1';
+                info.line2 = 'ç°é‡‘';
+                info.icon = 'ğŸ’µ';
+                info.isHighValue = false;
+                break;
+            case 6: // 10å…ƒç°é‡‘
+                info.line1 = 'Â¥10';
+                info.line2 = 'ç°é‡‘';
+                info.icon = 'ğŸ’µ';
+                info.isHighValue = false;
+                break;
+            case 7: // 5å…ƒç°é‡‘
+                info.line1 = 'Â¥5';
+                info.line2 = 'ç°é‡‘';
+                info.icon = 'ğŸ’µ';
+                info.isHighValue = false;
+                break;
+            default:
+                info.line1 = 'Â¥1';
+                info.line2 = 'ç°é‡‘';
+                info.icon = 'ğŸ’µ';
+                info.isHighValue = false;
+                break;
+        }
+        return info;
+    }
+    /**
+     * Draw text in the internal fan area with multi-line support.
+     */
+    drawArcText() {
+        // é‡ç½®èµ·å§‹è§’åº¦ï¼Œç¡®ä¿æ–‡å­—ç»˜åˆ¶ä»æ­£ç¡®çš„ä½ç½®å¼€å§‹
+        let textStartAngle = 0;
+        for (let i = 0; i < CommonConstants.COUNT; i++) {
+            let textInfo = this.getPrizeTextInfo(i);
+            let sectorCenterAngle = textStartAngle + this.avgAngle / 2;
+            this.drawSectorText(textInfo, sectorCenterAngle, i);
+            textStartAngle += this.avgAngle;
+        }
+    }
+    /**
+     * Draw text for a single sector with multi-line support.
+     * çº¯é»‘æ–‡å­—ï¼Œæ— æè¾¹ï¼Œå›¾æ ‡ä¸ç¬¬ä¸€è¡Œæ–‡å­—åŒå¤§
+     */
+    drawSectorText(textInfo, centerAngle, sectorIndex) {
+        if (this.canvasContext === undefined) {
+            return;
+        }
+        // è®¡ç®—è½¬ç›˜åŠå¾„
+        let wheelRadius = this.screenWidth * CommonConstants.INNER_ARC_RATIOS;
+        // åŠ¨æ€å­—å·è®¡ç®—ï¼šåŸºç¡€å­—å· = è½¬ç›˜åŠå¾„ Ã— å­—å·ç³»æ•°
+        let baseFontSize = Math.floor(wheelRadius * this.FONT_SIZE_FACTOR);
+        // ç¡®ä¿æœ€å°å­—å·ï¼ˆé€‚ä¸­å¤§å°ï¼Œæ¸…æ™°å¯è¯»ï¼‰
+        baseFontSize = Math.max(baseFontSize, 32);
+        // è¾“å‡ºè°ƒè¯•ä¿¡æ¯
+        Logger.info(`[DrawModel] wheelRadius: ${wheelRadius}, FONT_SIZE_FACTOR: ${this.FONT_SIZE_FACTOR}, baseFontSize: ${baseFontSize}`);
+        // é«˜é¢ç°é‡‘ä½¿ç”¨ç¨å¤§å­—å·ï¼ˆè½»å¾®å¢å¹…ï¼Œé¿å…è¶…å‡ºèŒƒå›´ï¼‰
+        let fontSize = textInfo.isHighValue ? Math.floor(baseFontSize * 1.05) : baseFontSize;
+        let smallFontSize = Math.floor(fontSize * 0.75);
+        // å›¾æ ‡ä¸ç¬¬ä¸€è¡Œæ–‡å­—åŒå¤§
+        let iconFontSize = fontSize;
+        // æ–‡å­—ä½ç½®åŠå¾„ï¼ˆåœ¨æ‰‡åŒºä¸­å¿ƒä½ç½®ï¼Œé€‚ä¸­ä½ç½®é¿å…è¶…å‡ºï¼‰
+        let textRadius = wheelRadius * 0.52;
+        let angleRad = centerAngle * Math.PI / CommonConstants.HALF_CIRCLE;
+        // Calculate text position (ä¿æŒåŸæœ‰åæ ‡ç³»ï¼Œç¡®ä¿è½¬ç›˜å¤–è§‚ä¸å˜)
+        let textX = Math.cos(angleRad) * textRadius;
+        let textY = -Math.sin(angleRad) * textRadius;
+        // çº¯é»‘æ–‡å­—é¢œè‰²
+        let textColor = '#000000';
+        // è¡Œé—´è· = å­—å· Ã— 0.3
+        let lineSpacing = fontSize * this.LINE_SPACING_FACTOR;
+        this.canvasContext.save();
+        // Move to text position
+        this.canvasContext.translate(textX, textY);
+        // Rotate text to be readable (perpendicular to radius)
+        let rotationAngle = -angleRad + Math.PI / 2;
+        this.canvasContext.rotate(rotationAngle);
+        this.canvasContext.textAlign = 'center';
+        this.canvasContext.textBaseline = 'middle';
+        this.canvasContext.fillStyle = textColor;
+        // å›¾æ ‡ä¸ç¬¬ä¸€è¡Œä¹‹é—´çš„é—´è·ï¼ˆå‡å°ä½¿ç²—ä½“å­—ä¸Šç§»ï¼Œä½†ä¿æŒé€‚å½“è·ç¦»ï¼‰
+        let iconToLine1Spacing = lineSpacing * 0.7;
+        // è®¡ç®—å‚ç›´åç§»ï¼Œä½¿æ–‡å­—å‚ç›´å±…ä¸­
+        let totalHeight = iconFontSize + iconToLine1Spacing + fontSize + lineSpacing + smallFontSize;
+        let startY = -totalHeight / 2;
+        // Draw iconï¼ˆæ— æè¾¹ï¼Œä»…ä½¿ç”¨ fillTextï¼‰
+        this.canvasContext.font = `${iconFontSize}px sans-serif`;
+        this.canvasContext.fillText(textInfo.icon, 0, startY + iconFontSize / 2);
+        // Draw first lineï¼ˆæ— æè¾¹ï¼Œä»…ä½¿ç”¨ fillTextï¼‰
+        this.canvasContext.font = `bold ${fontSize}px sans-serif`;
+        let line1Y = startY + iconFontSize + iconToLine1Spacing;
+        this.canvasContext.fillText(textInfo.line1, 0, line1Y);
+        // Draw second lineï¼ˆæ— æè¾¹ï¼Œä»…ä½¿ç”¨ fillTextï¼‰
+        this.canvasContext.font = `${smallFontSize}px sans-serif`;
+        let line2Y = line1Y + lineSpacing;
+        this.canvasContext.fillText(textInfo.line2, 0, line2Y);
+        // Draw special indicator for high value prizeï¼ˆç§»é™¤"â˜…å¤§å¥–â˜…"é¿å…è¶…å‡ºèŒƒå›´ï¼‰
+        // if (textInfo.isHighValue) {
+        //   this.canvasContext.fillStyle = '#FF4500';
+        //   this.canvasContext.font = `bold ${Math.floor(smallFontSize * 0.9)}px sans-serif`;
+        //   let line3Y = line2Y + lineSpacing * 0.8;
+        //   this.canvasContext.fillText('â˜…å¤§å¥–â˜…', 0, line3Y);
+        // }
+        this.canvasContext.restore();
+    }
+    /**
+     * Generate weighted random index based on probability weights.
+     */
+    getWeightedRandomIndex() {
+        const weights = CommonConstants.PRIZE_WEIGHTS;
+        const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+        let random = Math.random() * totalWeight;
+        let cumulative = 0;
+        for (let i = 0; i < weights.length; i++) {
+            cumulative += weights[i];
+            if (random <= cumulative) {
+                return i;
+            }
+        }
+        return weights.length - 1;
+    }
+    /**
+     * Calculate the rotation angle for the wheel to stop at the target prize.
+     *
+     * è§’åº¦åæ ‡ç³»è¯´æ˜ï¼š
+     * - Canvas arc() ä½¿ç”¨å±å¹•åæ ‡ç³»ï¼š0Â°=ä¸‰ç‚¹é’Ÿæ–¹å‘ï¼Œé¡ºæ—¶é’ˆä¸ºæ­£
+     * - æ‰‡åŒºç»˜åˆ¶ï¼šä» 0Â° å¼€å§‹ï¼Œé¡ºæ—¶é’ˆç»˜åˆ¶ï¼Œæ¯ä¸ªæ‰‡åŒº 45Â°
+     * - æ–‡å­—ç»˜åˆ¶ï¼štextY = -Math.sin(angleRad)ï¼ŒYè½´ç¿»è½¬
+     * - æ–‡å­—å®é™…æ˜¾ç¤ºä½ç½® = 360Â° - æ‰‡åŒºä¸­å¿ƒè§’åº¦ï¼ˆå› ä¸ºYè½´ç¿»è½¬ï¼‰
+     * - æŒ‡é’ˆä½ç½®ï¼šå›ºå®šåœ¨åäºŒç‚¹é’Ÿæ–¹å‘ï¼Œå±å¹•åæ ‡ç³»ä¸­å¯¹åº” 270Â°
+     *
+     * è®¡ç®—é€»è¾‘ï¼š
+     * - æ‰‡åŒº i çš„ä¸­å¿ƒè§’åº¦ï¼ši * 45Â° + 22.5Â°
+     * - æ–‡å­—å®é™…æ˜¾ç¤ºä½ç½®ï¼š360Â° - (i * 45Â° + 22.5Â°)
+     * - è½¬ç›˜é¡ºæ—¶é’ˆæ—‹è½¬ Î¸ åº¦åï¼Œæ–‡å­—ä½ç½®å˜ä¸ºï¼š360Â° - (i * 45Â° + 22.5Â°) - Î¸
+     * - è¦è®©æŒ‡é’ˆæŒ‡å‘æ–‡å­—ï¼š360Â° - (i * 45Â° + 22.5Â°) - Î¸ = 270Â°
+     * - è§£å¾—ï¼šÎ¸ = 90Â° - (i * 45Â° + 22.5Â°)
+     */
+    calculateRotationAngle(prizeIndex) {
+        const sectorAngle = CommonConstants.CIRCLE / CommonConstants.COUNT; // 45Â°
+        const sectorCenterAngle = prizeIndex * sectorAngle + sectorAngle / 2; // æ‰‡åŒºä¸­å¿ƒè§’åº¦
+        // æ–‡å­—å®é™…æ˜¾ç¤ºä½ç½®ï¼ˆå› ä¸ºYè½´ç¿»è½¬ï¼‰
+        const textDisplayAngle = CommonConstants.CIRCLE - sectorCenterAngle;
+        // æŒ‡é’ˆåœ¨åäºŒç‚¹é’Ÿæ–¹å‘ï¼Œå±å¹•åæ ‡ç³»ä¸­å¯¹åº” 270Â°
+        const pointerAngle = 270;
+        // è®¡ç®—è½¬ç›˜éœ€è¦æ—‹è½¬çš„è§’åº¦ï¼Œä½¿æŒ‡é’ˆæŒ‡å‘ç›®æ ‡æ–‡å­—
+        // è½¬ç›˜æ—‹è½¬Î¸åº¦åï¼Œæ–‡å­—ä½ç½® = textDisplayAngle + Î¸
+        // è¦è®©æŒ‡é’ˆæŒ‡å‘æ–‡å­—ï¼štextDisplayAngle + Î¸ = pointerAngle
+        // æ‰€ä»¥ï¼šÎ¸ = pointerAngle - textDisplayAngle
+        let rotationAngle = pointerAngle - textDisplayAngle;
+        // ç¡®ä¿è§’åº¦åœ¨ 0-360 èŒƒå›´å†…
+        if (rotationAngle < 0) {
+            rotationAngle += CommonConstants.CIRCLE;
+        }
+        // è¾“å‡ºè°ƒè¯•æ—¥å¿—
+        Logger.info(`[DrawModel] calculateRotationAngle: prizeIndex=${prizeIndex}, sectorCenterAngle=${sectorCenterAngle}Â°, textDisplayAngle=${textDisplayAngle}Â°, rotationAngle=${rotationAngle}Â°`);
+        return rotationAngle;
+    }
+    /**
+     * Displaying information about prizes.
+     */
+    showPrizeData(randomAngle) {
+        const prizeIndex = this.getWeightedRandomIndex();
+        return this.getPrizeData(prizeIndex + 1);
+    }
+    /**
+     * Obtaining information about prizes.
+     * å¥–é¡¹é¡ºåºï¼ˆæ¶ˆè´¹åˆ¸ä¸ç°é‡‘äº¤å‰åˆ†å¸ƒï¼‰ï¼š
+     * 1. æ·˜å®500å…ƒåˆ¸ (æƒé‡ 26.67)
+     * 2. 100å…ƒç°é‡‘ (æƒé‡ 0.2)
+     * 3. äº¬ä¸œ100å…ƒåˆ¸ (æƒé‡ 26.67)
+     * 4. 50å…ƒç°é‡‘ (æƒé‡ 0.8)
+     * 5. æ‹¼å¤šå¤š3å…ƒåˆ¸ (æƒé‡ 26.67)
+     * 6. 1å…ƒç°é‡‘ (æƒé‡ 10)
+     * 7. 10å…ƒç°é‡‘ (æƒé‡ 3)
+     * 8. 5å…ƒç°é‡‘ (æƒé‡ 6)
+     */
+    getPrizeData(scopeNum) {
+        let prizeData = new PrizeData();
+        switch (scopeNum) {
+            case EnumeratedValue.ONE:
+                // æ·˜å®500å…ƒåˆ¸
+                prizeData.displayName = 'æ·˜å®500å…ƒåˆ¸';
+                prizeData.message = 'æ­å–œæŠ½åˆ°æ·˜å®500å…ƒæ¶ˆè´¹åˆ¸ï¼æ˜¯å¦å‰å¾€æ·˜å®ä½¿ç”¨ï¼Ÿ';
+                prizeData.prizeType = PrizeType.COUPON;
+                prizeData.platformName = 'æ·˜å®';
+                prizeData.redirectUrl = 'https://m.taobao.com';
+                break;
+            case EnumeratedValue.TWO:
+                // 100å…ƒç°é‡‘ (é«˜é¢)
+                prizeData.displayName = '100å…ƒç°é‡‘';
+                prizeData.message = 'æ­å–œè·å¾—100å…ƒç°é‡‘å¤§å¥–ï¼';
+                prizeData.prizeType = PrizeType.CASH;
+                prizeData.cashAmount = 100;
+                break;
+            case EnumeratedValue.THREE:
+                // äº¬ä¸œ100å…ƒåˆ¸
+                prizeData.displayName = 'äº¬ä¸œ100å…ƒåˆ¸';
+                prizeData.message = 'æ­å–œæŠ½åˆ°äº¬ä¸œ100å…ƒæ¶ˆè´¹åˆ¸ï¼æ˜¯å¦å‰å¾€äº¬ä¸œä½¿ç”¨ï¼Ÿ';
+                prizeData.prizeType = PrizeType.COUPON;
+                prizeData.platformName = 'äº¬ä¸œ';
+                prizeData.redirectUrl = 'https://m.jd.com';
+                break;
+            case EnumeratedValue.FOUR:
+                // 50å…ƒç°é‡‘
+                prizeData.displayName = '50å…ƒç°é‡‘';
+                prizeData.message = 'æ­å–œè·å¾—50å…ƒç°é‡‘å¥–åŠ±ï¼';
+                prizeData.prizeType = PrizeType.CASH;
+                prizeData.cashAmount = 50;
+                break;
+            case EnumeratedValue.FIVE:
+                // æ‹¼å¤šå¤š3å…ƒåˆ¸
+                prizeData.displayName = 'æ‹¼å¤šå¤š3å…ƒåˆ¸';
+                prizeData.message = 'æ­å–œæŠ½åˆ°æ‹¼å¤šå¤š3å…ƒæ¶ˆè´¹åˆ¸ï¼æ˜¯å¦å‰å¾€æ‹¼å¤šå¤šä½¿ç”¨ï¼Ÿ';
+                prizeData.prizeType = PrizeType.COUPON;
+                prizeData.platformName = 'æ‹¼å¤šå¤š';
+                prizeData.redirectUrl = 'https://m.pinduoduo.com';
+                break;
+            case EnumeratedValue.SIX:
+                // 1å…ƒç°é‡‘
+                prizeData.displayName = '1å…ƒç°é‡‘';
+                prizeData.message = 'æ­å–œè·å¾—1å…ƒç°é‡‘å¥–åŠ±ï¼';
+                prizeData.prizeType = PrizeType.CASH;
+                prizeData.cashAmount = 1;
+                break;
+            case EnumeratedValue.SEVEN:
+                // 10å…ƒç°é‡‘
+                prizeData.displayName = '10å…ƒç°é‡‘';
+                prizeData.message = 'æ­å–œè·å¾—10å…ƒç°é‡‘å¥–åŠ±ï¼';
+                prizeData.prizeType = PrizeType.CASH;
+                prizeData.cashAmount = 10;
+                break;
+            case EnumeratedValue.EIGHT:
+                // 5å…ƒç°é‡‘
+                prizeData.displayName = '5å…ƒç°é‡‘';
+                prizeData.message = 'æ­å–œè·å¾—5å…ƒç°é‡‘å¥–åŠ±ï¼';
+                prizeData.prizeType = PrizeType.CASH;
+                prizeData.cashAmount = 5;
+                break;
+            default:
+                prizeData.displayName = '1å…ƒç°é‡‘';
+                prizeData.message = 'æ­å–œè·å¾—1å…ƒç°é‡‘å¥–åŠ±ï¼';
+                prizeData.prizeType = PrizeType.CASH;
+                prizeData.cashAmount = 1;
+                break;
+        }
+        return prizeData;
+    }
+}
+//# sourceMappingURL=DrawModel.js.mapÂ–Ù`E:\wwwmm\Documents\OSS\practice\Lottery1\entry\src\main\ets\common\constants\CommonConstants.etsÙ_E:\wwwmm\Documents\OSS\practice\Lottery1\entry\src\main\ets\common\constants\ColorConstants.etsÙSE:\wwwmm\Documents\OSS\practice\Lottery1\entry\src\main\ets\viewmodel\PrizeData.etsÙUE:\wwwmm\Documents\OSS\practice\Lottery1\entry\src\main\ets\viewmodel\FillArcData.etsÙSE:\wwwmm\Documents\OSS\practice\Lottery1\entry\src\main\ets\common\utils\Logger.etsÙ\E:\wwwmm\Documents\OSS\practice\Lottery1\entry\src\main\ets\common\utils\CheckEmptyUtils.etsÙSE:\wwwmm\Documents\OSS\practice\Lottery1\entry\src\main\ets\viewmodel\DrawModel.etsÔrBœªmoduleName±isLocalDependency¯isNodeEntryFile§pkgPath±belongProjectPath§pkgNameªpkgVersion±dependencyPkgInfo¯hostModulesInfo°belongModulePath§checker¬shouldEmitJs¥entryÃÂÙ.E:\wwwmm\Documents\OSS\practice\Lottery1\entryÙ(E:\wwwmm\Documents\OSS\practice\Lottery1¥entry¥1.0.0Ô  ‘ÔrC’²hostDependencyName®hostModuleName¶../viewmodel/DrawModel¥entryÙ.E:\wwwmm\Documents\OSS\practice\Lottery1\entryÔrDÜ ®¬getNodeCount²getIdentifierCount®getSymbolCount¬getTypeCountµgetInstantiationCountµgetRelationCacheSizes±isUndefinedSymbol±isArgumentsSymbol¯isUnknownSymbol¯getMergedSymbol®getDiagnostics´getGlobalDiagnostics´getRecursionIdentity¶getUnmatchedProperties¹getTypeOfSymbolAtLocation¯getTypeOfSymbolÙ(getSymbolsOfParameterPropertyDeclaration·getDeclaredTypeOfSymbol³getPropertiesOfType±getPropertyOfTypeÙ"getPrivateIdentifierPropertyOfType·getTypeOfPropertyOfType²getIndexInfoOfType³getIndexInfosOfTypeºgetIndexInfosOfIndexSymbol³getSignaturesOfType²getIndexTypeOfType¬getIndexType¬getBaseTypes¸getBaseTypeOfLiteralType®getWidenedType³getTypeFromTypeNode°getParameterTypeÙ$getParameterIdentifierNameAtPosition¸getPromisedTypeOfPromise®getAwaitedType¸getReturnTypeOfSignature®isNullableType¯getNullableType²getNonNullableType²getNonOptionalType°getTypeArguments®typeToTypeNodeÙ$indexInfoToIndexSignatureDeclaration¿signatureToSignatureDeclaration²symbolToEntityName²symbolToExpression¬symbolToNodeÙ!symbolToTypeParameterDeclarations¼symbolToParameterDeclarationºtypeParameterToDeclaration±getSymbolsInScope³getSymbolAtLocation·getIndexInfosAtLocationÙ!getShorthandAssignmentValueSymbolÙ#getExportSpecifierLocalTargetSymbol·getExportSymbolOfSymbol±getTypeAtLocationºgetTypeAtLocationForLinterÙ tryGetTypeAtLocationWithoutCheckºgetTypeOfAssignmentPatternÙ*getPropertySymbolOfDestructuringAssignment±signatureToString¬typeToString®symbolToStringµtypePredicateToString®writeSignature©writeType«writeSymbol²writeTypePredicate¼getAugmentedPropertiesOfType®getRootSymbols²getSymbolOfExpando±getContextualTypeÙ(getContextualTypeForObjectLiteralElementÙ#getContextualTypeForArgumentAtIndexÙ getContextualTypeForJsxAttribute²isContextSensitiveÙ!getTypeOfPropertyOfContextualTypeµgetFullyQualifiedNameÙ#tryGetResolvedSignatureWithoutCheck´getResolvedSignatureÙ/getResolvedSignatureForStringLiteralCompletionsÙ$getResolvedSignatureForSignatureHelpµgetExpandedParameters¹hasEffectiveRestParameterºcontainsArgumentsReference°getConstantValueµisValidPropertyAccessÙ#isValidPropertyAccessForCompletions»getSignatureFromDeclarationºisImplementationOfOverload¹getImmediateAliasedSymbol°getAliasedSymbol¯getEmitResolver²getExportsOfModule¿getExportsAndPropertiesOfModuleÙ forEachExportAndPropertyOfModule¯getSymbolWalker±getAmbientModules¹getJsxIntrinsicTagNamesAt³isOptionalParameter»tryGetMemberInModuleExportsÙ(tryGetMemberInModuleExportsAndProperties´tryFindAmbientModuleÙ(tryFindAmbientModuleWithoutAugmentations¯getApparentType¬getUnionType²isTypeAssignableTo³createAnonymousType¯createSignature¬createSymbol¯createIndexInfoªgetAnyType­getStringType­getNumberType±createPromiseType¯createArrayType¹getElementTypeOfArrayType®getBooleanType¬getFalseType«getTrueType«getVoidType°getUndefinedType«getNullType¯getESSymbolType¬getNeverType¯getOptionalType®getPromiseType²getPromiseLikeType´getAsyncIterableType²isSymbolAccessible«isArrayType«isTupleType¯isArrayLikeTypeÙ#isTypeInvalidDueToUnionDiscriminantºgetExactOptionalProperties¿getAllPossiblePropertiesOfTypesÙ(getSuggestedSymbolForNonexistentPropertyÙ#getSuggestionForNonexistentPropertyÙ,getSuggestedSymbolForNonexistentJSXAttributeÙ&getSuggestedSymbolForNonexistentSymbolÙ!getSuggestionForNonexistentSymbolÙ&getSuggestedSymbolForNonexistentModuleÙ!getSuggestionForNonexistentExportÙ+getSuggestedSymbolForNonexistentClassMember·getBaseConstraintOfType»getDefaultFromTypeParameter«resolveName¯getJsxNamespaceµgetJsxFragmentFactory¸getAccessibleSymbolChain»getTypePredicateOfSignature¹resolveExternalModuleName»resolveExternalModuleSymbol°tryGetThisTypeAt¹getTypeArgumentConstraint¸getSuggestionDiagnostics¸runWithCancellationTokenÙ3getLocalTypeParametersOfClassOrInterfaceOrTypeAlias´isDeclarationVisible´isPropertyAccessible»getTypeOnlyAliasDeclaration¿getMemberOverrideModifierStatusÙ!isTypeParameterPossiblyReferenced²getConstEnumRelate´clearConstEnumRelateµdeleteConstEnumRelateÙ$getTypeArgumentsForResolvedSignatureµgetCheckedSourceFilesÙ"collectHaveTsNoCheckFilesForLinter·clearQualifiedNameCache®isStaticRecord²isStaticSourceFileÔ  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  Ô  ÃÃÚGi/*
+ * Copyright (c) 2023 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import CommonConstants from '../common/constants/CommonConstants';
+import { EnumeratedValue } from '../common/constants/CommonConstants';
+import ColorConstants from '../common/constants/ColorConstants';
+import StyleConstants from '../common/constants/StyleConstants';
+import PrizeData, { PrizeType } from './PrizeData';
+import FillArcData from './FillArcData';
+import Logger from '../common/utils/Logger';
+import CheckEmptyUtils from '../common/utils/CheckEmptyUtils';
+
+/**
+ * Prize text info for multi-line display.
+ */
+class PrizeTextInfo {
+  line1: string = '';   // ç¬¬ä¸€è¡Œï¼ˆå¹³å°åæˆ–é‡‘é¢ï¼‰
+  line2: string = '';   // ç¬¬äºŒè¡Œï¼ˆåˆ¸/ç°é‡‘ï¼‰
+  icon: string = '';    // å›¾æ ‡
+  isHighValue: boolean = false; // æ˜¯å¦é«˜é¢ç°é‡‘
+}
+
+/**
+ * Canvas drawing method class.
+ */
+export default class DrawModel {
+  private startAngle: number = 0;
+  private avgAngle: number = CommonConstants.CIRCLE / CommonConstants.COUNT;
+  private screenWidth: number = 0;
+  private screenHeight: number = 0;
+  private canvasContext?: CanvasRenderingContext2D;
+  
+  // ==================== å­—å·é…ç½® ====================
+  // åŠ¨æ€å­—å·ç³»æ•°ï¼šåŠå¾„ Ã— 0.34ï¼ˆé€‚ä¸­å­—ä½“å¤§å°ï¼Œæ¸…æ™°å¯è¯»ï¼‰
+  private readonly FONT_SIZE_FACTOR: number = 0.34;
+  
+  // è¡Œé—´è·ç³»æ•°ï¼šå­—å· Ã— 0.28ï¼ˆå¢å¤§è¡Œé—´è·ï¼Œé¿å…é‡å ï¼‰
+  private readonly LINE_SPACING_FACTOR: number = 0.28;
+
+  /**
+   * Draw the raffle round turntable.
+   */
+  draw(canvasContext: CanvasRenderingContext2D, screenWidth: number, screenHeight: number) {
+    if (CheckEmptyUtils.isEmptyObj(canvasContext)) {
+      Logger.error('[DrawModel][draw] canvasContext is empty.');
+      return;
+    }
+    this.canvasContext = canvasContext;
+    this.screenWidth = screenWidth;
+    this.screenHeight = screenHeight;
+    // é‡ç½®èµ·å§‹è§’åº¦ï¼Œç¡®ä¿æ¯æ¬¡ç»˜åˆ¶éƒ½ä»æ­£ç¡®çš„ä½ç½®å¼€å§‹
+    this.startAngle = 0;
+    this.canvasContext.clearRect(0, 0, this.screenWidth, screenHeight);
+    this.canvasContext.translate(this.screenWidth / CommonConstants.TWO,
+      screenHeight / CommonConstants.TWO);
+    this.drawFlower();
+    this.drawOutCircle();
+    this.drawInnerCircle();
+    this.drawInnerArc();
+    this.drawArcText();
+    this.canvasContext.translate(-this.screenWidth / CommonConstants.TWO,
+      -screenHeight / CommonConstants.TWO);
+  }
+
+  /**
+   * Method of drawing arcs.
+   */
+  fillArc(fillArcData: FillArcData, fillColor: string) {
+    if (CheckEmptyUtils.isEmptyObj(fillArcData) || CheckEmptyUtils.isEmptyStr(fillColor)) {
+      Logger.error('[DrawModel][fillArc] fillArcData or fillColor is empty.');
+      return;
+    }
+    if (this.canvasContext !== undefined) {
+      this.canvasContext.beginPath();
+      this.canvasContext.fillStyle = fillColor;
+      this.canvasContext.arc(fillArcData.x, fillArcData.y, fillArcData.radius,
+        fillArcData.startAngle, fillArcData.endAngle);
+      this.canvasContext.fill();
+    }
+  }
+
+  /**
+   * Painted outer disc petal.
+   */
+  drawFlower() {
+    let beginAngle = this.startAngle + this.avgAngle;
+    const pointY = this.screenWidth * CommonConstants.FLOWER_POINT_Y_RATIOS;
+    const radius = this.screenWidth * CommonConstants.FLOWER_RADIUS_RATIOS;
+    const innerRadius = this.screenWidth * CommonConstants.FLOWER_INNER_RATIOS;
+    for (let i = 0; i < CommonConstants.COUNT; i++) {
+      this.canvasContext?.save();
+      this.canvasContext?.rotate(beginAngle * Math.PI / CommonConstants.HALF_CIRCLE);
+      this.fillArc(new FillArcData(0, -pointY, radius, 0, Math.PI * CommonConstants.TWO),
+        ColorConstants.FLOWER_OUT_COLOR);
+      this.fillArc(new FillArcData(0, -pointY, innerRadius, 0, Math.PI * CommonConstants.TWO),
+        ColorConstants.FLOWER_INNER_COLOR);
+      beginAngle += this.avgAngle;
+      this.canvasContext?.restore();
+    }
+  }
+
+  /**
+   * Draw outer disc, small circle.
+   */
+  drawOutCircle() {
+    this.fillArc(new FillArcData(0, 0, this.screenWidth * CommonConstants.OUT_CIRCLE_RATIOS, 0,
+      Math.PI * CommonConstants.TWO), ColorConstants.OUT_CIRCLE_COLOR);
+
+    let beginAngle = this.startAngle;
+    for (let i = 0; i < CommonConstants.SMALL_CIRCLE_COUNT; i++) {
+      this.canvasContext?.save();
+      this.canvasContext?.rotate(beginAngle * Math.PI / CommonConstants.HALF_CIRCLE);
+      this.fillArc(new FillArcData(this.screenWidth * CommonConstants.SMALL_CIRCLE_RATIOS, 0,
+        CommonConstants.SMALL_CIRCLE_RADIUS, 0, Math.PI * CommonConstants.TWO),
+        ColorConstants.WHITE_COLOR);
+      beginAngle = beginAngle + CommonConstants.CIRCLE / CommonConstants.SMALL_CIRCLE_COUNT;
+      this.canvasContext?.restore();
+    }
+  }
+
+  /**
+   * Draw the inner disc.
+   */
+  drawInnerCircle() {
+    this.fillArc(new FillArcData(0, 0, this.screenWidth * CommonConstants.INNER_CIRCLE_RATIOS, 0,
+      Math.PI * CommonConstants.TWO), ColorConstants.INNER_CIRCLE_COLOR);
+    this.fillArc(new FillArcData(0, 0, this.screenWidth * CommonConstants.INNER_WHITE_CIRCLE_RATIOS, 0,
+      Math.PI * CommonConstants.TWO), ColorConstants.WHITE_COLOR);
+  }
+
+  /**
+   * Draw the interior fan-shaped raffle area.
+   */
+  drawInnerArc() {
+    let colors = ColorConstants.ARC_COLORS;
+    let radius = this.screenWidth * CommonConstants.INNER_ARC_RATIOS;
+    for (let i = 0; i < CommonConstants.COUNT; i++) {
+      this.fillArc(new FillArcData(0, 0, radius, this.startAngle * Math.PI / CommonConstants.HALF_CIRCLE,
+        (this.startAngle + this.avgAngle) * Math.PI / CommonConstants.HALF_CIRCLE), colors[i]);
+      this.canvasContext?.lineTo(0, 0);
+      this.canvasContext?.fill();
+      this.startAngle += this.avgAngle;
+    }
+  }
+
+  /**
+   * Get prize text info for display.
+   * å¥–é¡¹é¡ºåºï¼ˆæ¶ˆè´¹åˆ¸ä¸ç°é‡‘äº¤å‰åˆ†å¸ƒï¼‰ï¼š
+   * 0. æ·˜å®500å…ƒåˆ¸ (æƒé‡ 26.67)
+   * 1. 100å…ƒç°é‡‘ (æƒé‡ 0.2)
+   * 2. äº¬ä¸œ100å…ƒåˆ¸ (æƒé‡ 26.67)
+   * 3. 50å…ƒç°é‡‘ (æƒé‡ 0.8)
+   * 4. æ‹¼å¤šå¤š3å…ƒåˆ¸ (æƒé‡ 26.67)
+   * 5. 1å…ƒç°é‡‘ (æƒé‡ 10)
+   * 6. 10å…ƒç°é‡‘ (æƒé‡ 3)
+   * 7. 5å…ƒç°é‡‘ (æƒé‡ 6)
+   */
+  getPrizeTextInfo(index: number): PrizeTextInfo {
+    let info: PrizeTextInfo = new PrizeTextInfo();
+    
+    switch (index) {
+      case 0: // æ·˜å®500å…ƒåˆ¸
+        info.line1 = 'æ·˜å®';
+        info.line2 = '500å…ƒåˆ¸';
+        info.icon = 'ğŸ›’';
+        info.isHighValue = false;
+        break;
+      case 1: // 100å…ƒç°é‡‘ (é«˜é¢)
+        info.line1 = 'Â¥100';
+        info.line2 = 'ç°é‡‘';
+        info.icon = 'ğŸ’°';
+        info.isHighValue = true;
+        break;
+      case 2: // äº¬ä¸œ100å…ƒåˆ¸
+        info.line1 = 'äº¬ä¸œ';
+        info.line2 = '100å…ƒåˆ¸';
+        info.icon = 'ğŸ›ï¸';
+        info.isHighValue = false;
+        break;
+      case 3: // 50å…ƒç°é‡‘
+        info.line1 = 'Â¥50';
+        info.line2 = 'ç°é‡‘';
+        info.icon = 'ğŸ’µ';
+        info.isHighValue = false;
+        break;
+      case 4: // æ‹¼å¤šå¤š3å…ƒåˆ¸
+        info.line1 = 'æ‹¼å¤šå¤š';
+        info.line2 = '3å…ƒåˆ¸';
+        info.icon = 'ğŸ';
+        info.isHighValue = false;
+        break;
+      case 5: // 1å…ƒç°é‡‘
+        info.line1 = 'Â¥1';
+        info.line2 = 'ç°é‡‘';
+        info.icon = 'ğŸ’µ';
+        info.isHighValue = false;
+        break;
+      case 6: // 10å…ƒç°é‡‘
+        info.line1 = 'Â¥10';
+        info.line2 = 'ç°é‡‘';
+        info.icon = 'ğŸ’µ';
+        info.isHighValue = false;
+        break;
+      case 7: // 5å…ƒç°é‡‘
+        info.line1 = 'Â¥5';
+        info.line2 = 'ç°é‡‘';
+        info.icon = 'ğŸ’µ';
+        info.isHighValue = false;
+        break;
+      default:
+        info.line1 = 'Â¥1';
+        info.line2 = 'ç°é‡‘';
+        info.icon = 'ğŸ’µ';
+        info.isHighValue = false;
+        break;
+    }
+    
+    return info;
+  }
+
+  /**
+   * Draw text in the internal fan area with multi-line support.
+   */
+  drawArcText() {
+    // é‡ç½®èµ·å§‹è§’åº¦ï¼Œç¡®ä¿æ–‡å­—ç»˜åˆ¶ä»æ­£ç¡®çš„ä½ç½®å¼€å§‹
+    let textStartAngle = 0;
+    for (let i = 0; i < CommonConstants.COUNT; i++) {
+      let textInfo = this.getPrizeTextInfo(i);
+      let sectorCenterAngle = textStartAngle + this.avgAngle / 2;
+      this.drawSectorText(textInfo, sectorCenterAngle, i);
+      textStartAngle += this.avgAngle;
+    }
+  }
+
+  /**
+   * Draw text for a single sector with multi-line support.
+   * çº¯é»‘æ–‡å­—ï¼Œæ— æè¾¹ï¼Œå›¾æ ‡ä¸ç¬¬ä¸€è¡Œæ–‡å­—åŒå¤§
+   */
+  drawSectorText(textInfo: PrizeTextInfo, centerAngle: number, sectorIndex: number) {
+    if (this.canvasContext === undefined) {
+      return;
+    }
+    
+    // è®¡ç®—è½¬ç›˜åŠå¾„
+    let wheelRadius = this.screenWidth * CommonConstants.INNER_ARC_RATIOS;
+    
+    // åŠ¨æ€å­—å·è®¡ç®—ï¼šåŸºç¡€å­—å· = è½¬ç›˜åŠå¾„ Ã— å­—å·ç³»æ•°
+    let baseFontSize = Math.floor(wheelRadius * this.FONT_SIZE_FACTOR);
+    
+    // ç¡®ä¿æœ€å°å­—å·ï¼ˆé€‚ä¸­å¤§å°ï¼Œæ¸…æ™°å¯è¯»ï¼‰
+    baseFontSize = Math.max(baseFontSize, 32);
+    
+    // è¾“å‡ºè°ƒè¯•ä¿¡æ¯
+    Logger.info(`[DrawModel] wheelRadius: ${wheelRadius}, FONT_SIZE_FACTOR: ${this.FONT_SIZE_FACTOR}, baseFontSize: ${baseFontSize}`);
+    
+    // é«˜é¢ç°é‡‘ä½¿ç”¨ç¨å¤§å­—å·ï¼ˆè½»å¾®å¢å¹…ï¼Œé¿å…è¶…å‡ºèŒƒå›´ï¼‰
+    let fontSize = textInfo.isHighValue ? Math.floor(baseFontSize * 1.05) : baseFontSize;
+    let smallFontSize = Math.floor(fontSize * 0.75);
+    // å›¾æ ‡ä¸ç¬¬ä¸€è¡Œæ–‡å­—åŒå¤§
+    let iconFontSize = fontSize;
+    
+    // æ–‡å­—ä½ç½®åŠå¾„ï¼ˆåœ¨æ‰‡åŒºä¸­å¿ƒä½ç½®ï¼Œé€‚ä¸­ä½ç½®é¿å…è¶…å‡ºï¼‰
+    let textRadius = wheelRadius * 0.52;
+    let angleRad = centerAngle * Math.PI / CommonConstants.HALF_CIRCLE;
+    
+    // Calculate text position (ä¿æŒåŸæœ‰åæ ‡ç³»ï¼Œç¡®ä¿è½¬ç›˜å¤–è§‚ä¸å˜)
+    let textX = Math.cos(angleRad) * textRadius;
+    let textY = -Math.sin(angleRad) * textRadius;
+    
+    // çº¯é»‘æ–‡å­—é¢œè‰²
+    let textColor = '#000000';
+    
+    // è¡Œé—´è· = å­—å· Ã— 0.3
+    let lineSpacing = fontSize * this.LINE_SPACING_FACTOR;
+    
+    this.canvasContext.save();
+    
+    // Move to text position
+    this.canvasContext.translate(textX, textY);
+    
+    // Rotate text to be readable (perpendicular to radius)
+    let rotationAngle = -angleRad + Math.PI / 2;
+    this.canvasContext.rotate(rotationAngle);
+    
+    this.canvasContext.textAlign = 'center';
+    this.canvasContext.textBaseline = 'middle';
+    this.canvasContext.fillStyle = textColor;
+    
+    // å›¾æ ‡ä¸ç¬¬ä¸€è¡Œä¹‹é—´çš„é—´è·ï¼ˆå‡å°ä½¿ç²—ä½“å­—ä¸Šç§»ï¼Œä½†ä¿æŒé€‚å½“è·ç¦»ï¼‰
+    let iconToLine1Spacing = lineSpacing * 0.7;
+    
+    // è®¡ç®—å‚ç›´åç§»ï¼Œä½¿æ–‡å­—å‚ç›´å±…ä¸­
+    let totalHeight = iconFontSize + iconToLine1Spacing + fontSize + lineSpacing + smallFontSize;
+    let startY = -totalHeight / 2;
+    
+    // Draw iconï¼ˆæ— æè¾¹ï¼Œä»…ä½¿ç”¨ fillTextï¼‰
+    this.canvasContext.font = `${iconFontSize}px sans-serif`;
+    this.canvasContext.fillText(textInfo.icon, 0, startY + iconFontSize / 2);
+    
+    // Draw first lineï¼ˆæ— æè¾¹ï¼Œä»…ä½¿ç”¨ fillTextï¼‰
+    this.canvasContext.font = `bold ${fontSize}px sans-serif`;
+    let line1Y = startY + iconFontSize + iconToLine1Spacing;
+    this.canvasContext.fillText(textInfo.line1, 0, line1Y);
+    
+    // Draw second lineï¼ˆæ— æè¾¹ï¼Œä»…ä½¿ç”¨ fillTextï¼‰
+    this.canvasContext.font = `${smallFontSize}px sans-serif`;
+    let line2Y = line1Y + lineSpacing;
+    this.canvasContext.fillText(textInfo.line2, 0, line2Y);
+    
+    // Draw special indicator for high value prizeï¼ˆç§»é™¤"â˜…å¤§å¥–â˜…"é¿å…è¶…å‡ºèŒƒå›´ï¼‰
+    // if (textInfo.isHighValue) {
+    //   this.canvasContext.fillStyle = '#FF4500';
+    //   this.canvasContext.font = `bold ${Math.floor(smallFontSize * 0.9)}px sans-serif`;
+    //   let line3Y = line2Y + lineSpacing * 0.8;
+    //   this.canvasContext.fillText('â˜…å¤§å¥–â˜…', 0, line3Y);
+    // }
+    
+    this.canvasContext.restore();
+  }
+
+  /**
+   * Generate weighted random index based on probability weights.
+   */
+  getWeightedRandomIndex(): number {
+    const weights = CommonConstants.PRIZE_WEIGHTS;
+    const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+    
+    let random = Math.random() * totalWeight;
+    let cumulative = 0;
+    
+    for (let i = 0; i < weights.length; i++) {
+      cumulative += weights[i];
+      if (random <= cumulative) {
+        return i;
+      }
+    }
+    
+    return weights.length - 1;
+  }
+
+  /**
+   * Calculate the rotation angle for the wheel to stop at the target prize.
+   * 
+   * è§’åº¦åæ ‡ç³»è¯´æ˜ï¼š
+   * - Canvas arc() ä½¿ç”¨å±å¹•åæ ‡ç³»ï¼š0Â°=ä¸‰ç‚¹é’Ÿæ–¹å‘ï¼Œé¡ºæ—¶é’ˆä¸ºæ­£
+   * - æ‰‡åŒºç»˜åˆ¶ï¼šä» 0Â° å¼€å§‹ï¼Œé¡ºæ—¶é’ˆç»˜åˆ¶ï¼Œæ¯ä¸ªæ‰‡åŒº 45Â°
+   * - æ–‡å­—ç»˜åˆ¶ï¼štextY = -Math.sin(angleRad)ï¼ŒYè½´ç¿»è½¬
+   * - æ–‡å­—å®é™…æ˜¾ç¤ºä½ç½® = 360Â° - æ‰‡åŒºä¸­å¿ƒè§’åº¦ï¼ˆå› ä¸ºYè½´ç¿»è½¬ï¼‰
+   * - æŒ‡é’ˆä½ç½®ï¼šå›ºå®šåœ¨åäºŒç‚¹é’Ÿæ–¹å‘ï¼Œå±å¹•åæ ‡ç³»ä¸­å¯¹åº” 270Â°
+   * 
+   * è®¡ç®—é€»è¾‘ï¼š
+   * - æ‰‡åŒº i çš„ä¸­å¿ƒè§’åº¦ï¼ši * 45Â° + 22.5Â°
+   * - æ–‡å­—å®é™…æ˜¾ç¤ºä½ç½®ï¼š360Â° - (i * 45Â° + 22.5Â°)
+   * - è½¬ç›˜é¡ºæ—¶é’ˆæ—‹è½¬ Î¸ åº¦åï¼Œæ–‡å­—ä½ç½®å˜ä¸ºï¼š360Â° - (i * 45Â° + 22.5Â°) - Î¸
+   * - è¦è®©æŒ‡é’ˆæŒ‡å‘æ–‡å­—ï¼š360Â° - (i * 45Â° + 22.5Â°) - Î¸ = 270Â°
+   * - è§£å¾—ï¼šÎ¸ = 90Â° - (i * 45Â° + 22.5Â°)
+   */
+  calculateRotationAngle(prizeIndex: number): number {
+    const sectorAngle = CommonConstants.CIRCLE / CommonConstants.COUNT; // 45Â°
+    const sectorCenterAngle = prizeIndex * sectorAngle + sectorAngle / 2; // æ‰‡åŒºä¸­å¿ƒè§’åº¦
+    
+    // æ–‡å­—å®é™…æ˜¾ç¤ºä½ç½®ï¼ˆå› ä¸ºYè½´ç¿»è½¬ï¼‰
+    const textDisplayAngle = CommonConstants.CIRCLE - sectorCenterAngle;
+    
+    // æŒ‡é’ˆåœ¨åäºŒç‚¹é’Ÿæ–¹å‘ï¼Œå±å¹•åæ ‡ç³»ä¸­å¯¹åº” 270Â°
+    const pointerAngle = 270;
+    
+    // è®¡ç®—è½¬ç›˜éœ€è¦æ—‹è½¬çš„è§’åº¦ï¼Œä½¿æŒ‡é’ˆæŒ‡å‘ç›®æ ‡æ–‡å­—
+    // è½¬ç›˜æ—‹è½¬Î¸åº¦åï¼Œæ–‡å­—ä½ç½® = textDisplayAngle + Î¸
+    // è¦è®©æŒ‡é’ˆæŒ‡å‘æ–‡å­—ï¼štextDisplayAngle + Î¸ = pointerAngle
+    // æ‰€ä»¥ï¼šÎ¸ = pointerAngle - textDisplayAngle
+    let rotationAngle = pointerAngle - textDisplayAngle;
+    
+    // ç¡®ä¿è§’åº¦åœ¨ 0-360 èŒƒå›´å†…
+    if (rotationAngle < 0) {
+      rotationAngle += CommonConstants.CIRCLE;
+    }
+    
+    // è¾“å‡ºè°ƒè¯•æ—¥å¿—
+    Logger.info(`[DrawModel] calculateRotationAngle: prizeIndex=${prizeIndex}, sectorCenterAngle=${sectorCenterAngle}Â°, textDisplayAngle=${textDisplayAngle}Â°, rotationAngle=${rotationAngle}Â°`);
+    
+    return rotationAngle;
+  }
+
+  /**
+   * Displaying information about prizes.
+   */
+  showPrizeData(randomAngle: number): PrizeData {
+    const prizeIndex = this.getWeightedRandomIndex();
+    return this.getPrizeData(prizeIndex + 1);
+  }
+
+  /**
+   * Obtaining information about prizes.
+   * å¥–é¡¹é¡ºåºï¼ˆæ¶ˆè´¹åˆ¸ä¸ç°é‡‘äº¤å‰åˆ†å¸ƒï¼‰ï¼š
+   * 1. æ·˜å®500å…ƒåˆ¸ (æƒé‡ 26.67)
+   * 2. 100å…ƒç°é‡‘ (æƒé‡ 0.2)
+   * 3. äº¬ä¸œ100å…ƒåˆ¸ (æƒé‡ 26.67)
+   * 4. 50å…ƒç°é‡‘ (æƒé‡ 0.8)
+   * 5. æ‹¼å¤šå¤š3å…ƒåˆ¸ (æƒé‡ 26.67)
+   * 6. 1å…ƒç°é‡‘ (æƒé‡ 10)
+   * 7. 10å…ƒç°é‡‘ (æƒé‡ 3)
+   * 8. 5å…ƒç°é‡‘ (æƒé‡ 6)
+   */
+  getPrizeData(scopeNum: number): PrizeData {
+    let prizeData: PrizeData = new PrizeData();
+    
+    switch (scopeNum) {
+      case EnumeratedValue.ONE:
+        // æ·˜å®500å…ƒåˆ¸
+        prizeData.displayName = 'æ·˜å®500å…ƒåˆ¸';
+        prizeData.message = 'æ­å–œæŠ½åˆ°æ·˜å®500å…ƒæ¶ˆè´¹åˆ¸ï¼æ˜¯å¦å‰å¾€æ·˜å®ä½¿ç”¨ï¼Ÿ';
+        prizeData.prizeType = PrizeType.COUPON;
+        prizeData.platformName = 'æ·˜å®';
+        prizeData.redirectUrl = 'https://m.taobao.com';
+        break;
+        
+      case EnumeratedValue.TWO:
+        // 100å…ƒç°é‡‘ (é«˜é¢)
+        prizeData.displayName = '100å…ƒç°é‡‘';
+        prizeData.message = 'æ­å–œè·å¾—100å…ƒç°é‡‘å¤§å¥–ï¼';
+        prizeData.prizeType = PrizeType.CASH;
+        prizeData.cashAmount = 100;
+        break;
+        
+      case EnumeratedValue.THREE:
+        // äº¬ä¸œ100å…ƒåˆ¸
+        prizeData.displayName = 'äº¬ä¸œ100å…ƒåˆ¸';
+        prizeData.message = 'æ­å–œæŠ½åˆ°äº¬ä¸œ100å…ƒæ¶ˆè´¹åˆ¸ï¼æ˜¯å¦å‰å¾€äº¬ä¸œä½¿ç”¨ï¼Ÿ';
+        prizeData.prizeType = PrizeType.COUPON;
+        prizeData.platformName = 'äº¬ä¸œ';
+        prizeData.redirectUrl = 'https://m.jd.com';
+        break;
+        
+      case EnumeratedValue.FOUR:
+        // 50å…ƒç°é‡‘
+        prizeData.displayName = '50å…ƒç°é‡‘';
+        prizeData.message = 'æ­å–œè·å¾—50å…ƒç°é‡‘å¥–åŠ±ï¼';
+        prizeData.prizeType = PrizeType.CASH;
+        prizeData.cashAmount = 50;
+        break;
+        
+      case EnumeratedValue.FIVE:
+        // æ‹¼å¤šå¤š3å…ƒåˆ¸
+        prizeData.displayName = 'æ‹¼å¤šå¤š3å…ƒåˆ¸';
+        prizeData.message = 'æ­å–œæŠ½åˆ°æ‹¼å¤šå¤š3å…ƒæ¶ˆè´¹åˆ¸ï¼æ˜¯å¦å‰å¾€æ‹¼å¤šå¤šä½¿ç”¨ï¼Ÿ';
+        prizeData.prizeType = PrizeType.COUPON;
+        prizeData.platformName = 'æ‹¼å¤šå¤š';
+        prizeData.redirectUrl = 'https://m.pinduoduo.com';
+        break;
+        
+      case EnumeratedValue.SIX:
+        // 1å…ƒç°é‡‘
+        prizeData.displayName = '1å…ƒç°é‡‘';
+        prizeData.message = 'æ­å–œè·å¾—1å…ƒç°é‡‘å¥–åŠ±ï¼';
+        prizeData.prizeType = PrizeType.CASH;
+        prizeData.cashAmount = 1;
+        break;
+        
+      case EnumeratedValue.SEVEN:
+        // 10å…ƒç°é‡‘
+        prizeData.displayName = '10å…ƒç°é‡‘';
+        prizeData.message = 'æ­å–œè·å¾—10å…ƒç°é‡‘å¥–åŠ±ï¼';
+        prizeData.prizeType = PrizeType.CASH;
+        prizeData.cashAmount = 10;
+        break;
+        
+      case EnumeratedValue.EIGHT:
+        // 5å…ƒç°é‡‘
+        prizeData.displayName = '5å…ƒç°é‡‘';
+        prizeData.message = 'æ­å–œè·å¾—5å…ƒç°é‡‘å¥–åŠ±ï¼';
+        prizeData.prizeType = PrizeType.CASH;
+        prizeData.cashAmount = 5;
+        break;
+        
+      default:
+        prizeData.displayName = '1å…ƒç°é‡‘';
+        prizeData.message = 'æ­å–œè·å¾—1å…ƒç°é‡‘å¥–åŠ±ï¼';
+        prizeData.prizeType = PrizeType.CASH;
+        prizeData.cashAmount = 1;
+        break;
+    }
+    
+    return prizeData;
+  }
+}
+ÀÔrE–Ù"../common/constants/ColorConstantsÙ#../common/constants/CommonConstants«./PrizeData­./FillArcData¶../common/utils/Logger¿../common/utils/CheckEmptyUtilsÔrF—ªassertions¨external¢id¤meta±moduleSideEffectsªresolvedByµsyntheticNamedExportsAÂÙ_E:\wwwmm\Documents\OSS\practice\Lottery1\entry\src\main\ets\common\constants\ColorConstants.etsAÃªoh-resolveÂFAÂÙ`E:\wwwmm\Documents\OSS\practice\Lottery1\entry\src\main\ets\common\constants\CommonConstants.etsAÃªoh-resolveÂFAÂÙSE:\wwwmm\Documents\OSS\practice\Lottery1\entry\src\main\ets\viewmodel\PrizeData.etsAÃªoh-resolveÂFAÂÙUE:\wwwmm\Documents\OSS\practice\Lottery1\entry\src\main\ets\viewmodel\FillArcData.etsAÃªoh-resolveÂFAÂÙSE:\wwwmm\Documents\OSS\practice\Lottery1\entry\src\main\ets\common\utils\Logger.etsAÃªoh-resolveÂFAÂÙ\E:\wwwmm\Documents\OSS\practice\Lottery1\entry\src\main\ets\common\utils\CheckEmptyUtils.etsAÃªoh-resolveÂ“ÔrG–§version¤fileªsourceRoot§sources¥names¨mappings¬DrawModel.js ‘­DrawModel.etsÜ­‘”    ‘” –”   ” ” ” ”ÌA ÌA”ÌB ÌB˜”   ” ”	 	” ” ”   ”ÌE ÌE”ÌF ÌF–”   ” ” ” ”? ?”Ì@ Ì@š”   ” ” ” ” ” ” ”% %”2 2”3 3–”   ” ” ” ”' '”( (–”   ” ” ” ”+ +”, ,–”   ” ” ” ”= =”> >‘”   ‘” “”   ” ” ‘”  —” ” ” ” ” ” ”' &—” ” ” ” ” ” ”% $—” ” ” ” ” ” ” —” ” ” ”  ”! ”"  ”+ )’”   ”  ‘”  ‘”  " ‘” $–”  % ” %” %” %” %” %‘” % •” &
+” &” &” & ” &!›” '
+” '” '”' ',”( '-”. '3”1 '6”Ì@ 'ÌE”ÌA 'ÌF”ÌF 'ÌK”ÌG 'ÌL•” (
+” (” ( ” (!” ("•” )
+” )” )!” )"” )#’” ,”9 ,3’” -”( -"•” .” .#”  ..”$ .2”% .3’” 0”& 0 •” 1”  1&”# 11”' 15”( 16’” Íñ ” Íñ‘” 3‘” 5˜” 6” 6”	 6” 6.” 60”# 6ÌC”% 6ÌE”1 6ÌY™” 7” 7” 7” 7”& 7"”' 7#”4 70”5 71”7 73˜” 8” 8” 8” 8” 8”ÌD 8>”ÌE 8?”ÌF 8Ì@’” 9” 9‘”	 :—” ;” ;” ;	” ;” ;”* ;&”+ ;'—” <” <” <	” <” <”& <"”' <#—” =” =” =	” =” =”( =$”) =%’” >”! >—” ?” ?” ?	” ?” ?” ?” ?Ü ” Ì@” Ì@” Ì@	” Ì@” Ì@”$ Ì@ ”% Ì@!”& Ì@"”( Ì@$”) Ì@%”+ Ì@'”/ Ì@+”0 Ì@,”; Ì@7”= Ì@9”ÌI Ì@ÌE”ÌJ Ì@ÌF”ÌK Ì@ÌGÜ ” ÌA” ÌA” ÌA	” ÌA” ÌA”$ ÌA ”% ÌA!”) ÌA%”* ÌA&”5 ÌA1”8 ÌA4”ÌG ÌAÌC”ÌH ÌAÌD”ÌK ÌAÌG”ÌM ÌB”ÌY ÌB”Ì\ ÌB”Ìk ÌB$”Ìl ÌB%”Ìo ÌB(”Ìp ÌB)”Ìq ÌB*–” ÌC” ÌC” ÌC	” ÌC” ÌC” ÌC–” ÌD” ÌD” ÌD	” ÌD” ÌD” ÌD–” ÌE” ÌE” ÌE	” ÌE” ÌE” ÌE–” ÌF” ÌF” ÌF	” ÌF” ÌF” ÌF–” ÌG” ÌG” ÌG	” ÌG” ÌG” ÌGÜ ” ÌH” ÌH” ÌH	” ÌH” ÌH”$ ÌH ”% ÌH!”& ÌH"”* ÌH&”+ ÌH'”6 ÌH2”9 ÌH5”ÌH ÌHÌD”ÌI ÌHÌE”ÌL ÌHÌH”ÌN ÌI”ÌO ÌI”Ì[ ÌI”Ì^ ÌI”Ìm ÌI%”Ìn ÌI&”Ìq ÌI)”Ìr ÌI*”Ìs ÌI+’” ÌJ” ÌJ‘” ÌL‘” ÌN–” ÌO” ÌO	” ÌO
+” ÌO"” ÌO$”" ÌO5Ü ” ÌP” ÌP” ÌP” ÌP”& ÌP"”' ÌP#”2 ÌP.”3 ÌP/”7 ÌP3”ÌF ÌPÌB”ÌG ÌPÌC”ÌQ ÌPÌM”ÌR ÌPÌN”Ì[ ÌPÌW”Ì\ ÌPÌX”Ì^ ÌPÌZ˜” ÌQ” ÌQ” ÌQ” ÌQ” ÌQ”ÌR ÌQÌL”ÌS ÌQÌM”ÌT ÌQÌN’” ÌR” ÌR‘”	 ÌS˜” ÌT” ÌT” ÌT” ÌT” ÌT”# ÌT”, ÌT(”. ÌT*˜” ÌU” ÌU
+” ÌU” ÌU” ÌU”( ÌU"”* ÌU$”+ ÌU%™” ÌV” ÌV
+” ÌV” ÌV” ÌV”( ÌV"”+ ÌV%”4 ÌV.”5 ÌV/Ü ” ÌW” ÌW
+” ÌW” ÌW” ÌW”" ÌW”# ÌW”. ÌW(”/ ÌW)”0 ÌW*”2 ÌW,”= ÌW7”> ÌW8”? ÌW9”ÌA ÌW;”ÌL ÌWÌF”ÌM ÌWÌG”ÌS ÌWÌM”ÌU ÌX”Ì` ÌX”Ìa ÌX”Ìk ÌX”Ìm ÌX ”Ìx ÌX+”Ìy ÌX,”Ì ÌX4”Ì‚ ÌX5”Ìƒ ÌX6˜” ÌY” ÌY
+” ÌY” ÌY” ÌY”# ÌY”% ÌY”& ÌY ‘”	 ÌZ’” Ì[” Ì[‘” Ì]‘” Ì_’” Ì`” Ì`œ” Ìa” Ìa” Ìa” Ìa” Ìa” Ìa”( Ìa$”+ Ìa'”/ Ìa+”0 Ìa,”8 Ìa4”9 Ìa5œ” Ìb” Ìb
+” Ìb” Ìb” Ìb” Ìb”' Ìb#”* Ìb&”9 Ìb5”: Ìb6”ÌO ÌbÌK”ÌP ÌbÌLœ” Ìc” Ìc
+” Ìc” Ìc” Ìc” Ìc”' Ìc#”* Ìc&”9 Ìc5”: Ìc6”ÌN ÌcÌJ”ÌO ÌcÌKœ” Ìd” Ìd
+” Ìd” Ìd”  Ìd”! Ìd”, Ìd(”/ Ìd+”> Ìd:”? Ìd;”ÌR ÌdÌN”ÌS ÌdÌOÜ ” Ìe” Ìe	” Ìe” Ìe” Ìe” Ìe” Ìe” Ìe” Ìe”+ Ìe'”, Ìe(”1 Ìe-”3 Ìe/”4 Ìe0”6 Ìe2”8 Ìe4˜” Ìf” Ìf
+” Ìf” Ìf”  Ìf”$ Ìf”& Ìf ”' Ìf!Ü ” Ìg” Ìg
+” Ìg” Ìg”  Ìg”& Ìg ”' Ìg!”1 Ìg+”4 Ìg.”8 Ìg2”9 Ìg3”; Ìg5”> Ìg8”ÌM ÌgÌG”ÌN ÌgÌH”ÌY ÌgÌS”ÌZ ÌgÌT”Ì[ ÌgÌUÜ ” Ìh” Ìh
+” Ìh” Ìh” Ìh” Ìh”( Ìh"”) Ìh#”* Ìh$”, Ìh&”- Ìh'”3 Ìh-”5 Ìh/”; Ìh5”= Ìh7”> Ìh8”Ì@ Ìh:”ÌD Ìh>”ÌE Ìh?”ÌG ÌhÌA”ÌJ ÌhÌD”ÌY ÌhÌS”ÌZ ÌhÌT”Ì] ÌhÌW”Ì^ ÌhÌX”Ì` Ìi”Ìn Ìi”Ìo Ìi”Ì Ìi'”Ì€ Ìi(”Ì Ìi)Ü ” Ìj” Ìj
+” Ìj” Ìj” Ìj” Ìj”( Ìj"”) Ìj#”* Ìj$”, Ìj&”- Ìj'”3 Ìj-”5 Ìj/”Ì@ Ìj:”ÌB Ìj<”ÌC Ìj=”ÌE Ìj?”ÌI ÌjÌC”ÌJ ÌjÌD”ÌL ÌjÌF”ÌO ÌjÌI”Ì^ ÌjÌX”Ì_ ÌjÌY”Ìb ÌjÌ\”Ìc ÌjÌ]”Ìe Ìk”Ìs Ìk”Ìt Ìk”Ì† Ìk)”Ì‡ Ìk*”Ìˆ Ìk+—” Ìl” Ìl” Ìl” Ìl” Ìl”' Ìl!”( Ìl"˜” Ìm” Ìm
+” Ìm” Ìm”  Ìm”' Ìm!”) Ìm#”* Ìm$‘”	 Ìn’” Ìo” Ìo‘” Ìq‘” Ìs’” Ìt” ÌtÜ $” Ìu” Ìu” Ìu	” Ìu” Ìu” Ìu”$ Ìu ”% Ìu!”& Ìu"”( Ìu$”) Ìu%”+ Ìu'”/ Ìu+”0 Ìu,”; Ìu7”> Ìu:”ÌM ÌuÌI”ÌN ÌuÌJ”Ì_ ÌuÌ[”Ìa ÌuÌ]”Ìb ÌuÌ^”Ìd Ìv”Ìh Ìv
+”Ìi Ìv”Ìk Ìv”Ìn Ìv”Ì} Ìv”Ì~ Ìv ”Ì Ìv#”Ì‚ Ìv$”Ì„ Ìv&”Ì’ Ìv4”Ì“ Ìv5”Ì£ ÌvÌE”Ì¤ ÌvÌF”Ì¥ ÌvÌG˜” Ìx” Ìx” Ìx” Ìx” Ìx” Ìx”( Ìx$”) Ìx%Ü ” Ìy” Ìy	” Ìy” Ìy” Ìy” Ìy” Ìy” Ìy” Ìy”+ Ìy'”, Ìy(”> Ìy:”Ì@ Ìy<”ÌA Ìy=”ÌC Ìy?”ÌE ÌyÌA˜” Ìz” Ìz
+” Ìz” Ìz”  Ìz”$ Ìz”& Ìz ”' Ìz!Ü ” Ì{” Ì{
+” Ì{” Ì{”  Ì{”& Ì{ ”' Ì{!”1 Ì{+”4 Ì{.”8 Ì{2”9 Ì{3”; Ì{5”> Ì{8”ÌM Ì{ÌG”ÌN Ì{ÌH”ÌY Ì{ÌS”ÌZ Ì{ÌT”Ì[ Ì{ÌUÜ &” Ì|” Ì|
+” Ì|” Ì|” Ì|” Ì|”( Ì|"”) Ì|#”- Ì|'”. Ì|(”9 Ì|3”< Ì|6”ÌK Ì|ÌE”ÌL Ì|ÌF”Ì_ Ì|ÌY”Ìa Ì|Ì[”Ìb Ì|Ì\”Ìd Ì}”Ìs Ì}”Ìt Ì}”Ì‡ Ì}+”Ì‰ Ì}-”ÌŠ Ì}.”ÌŒ Ì}0”Ì Ì}4”Ì‘ Ì}5”Ì“ Ì}7”Ì– Ì}:”Ì¥ Ì}ÌI”Ì¦ Ì}ÌJ”Ì© Ì}ÌM”Ìª Ì}ÌN”Ì¬ Ì~”Ìº Ì~”Ì» Ì~”ÌÆ Ì~"”ÌÇ Ì~#”ÌÈ Ì~$” Ì” Ì” Ì”# Ì”& Ì ”5 Ì/”6 Ì0”< Ì6”? Ì9”ÌN ÌÌH”ÌO ÌÌI”Ìa ÌÌ[”Ìb ÌÌ\˜” Ì€” Ì€
+” Ì€” Ì€”  Ì€”' Ì€!”) Ì€#”* Ì€$‘”	 Ì’” Ì‚” Ì‚‘” Ì„‘” Ì†’” Ì‡” Ì‡Ü $” Ìˆ” Ìˆ” Ìˆ	” Ìˆ” Ìˆ” Ìˆ”$ Ìˆ ”% Ìˆ!”& Ìˆ"”( Ìˆ$”) Ìˆ%”+ Ìˆ'”/ Ìˆ+”0 Ìˆ,”; Ìˆ7”> Ìˆ:”ÌM ÌˆÌI”ÌN ÌˆÌJ”Ìa ÌˆÌ]”Ìc ÌˆÌ_”Ìd ÌˆÌ`”Ìf Ì‰”Ìj Ì‰
+”Ìk Ì‰”Ìm Ì‰”Ìp Ì‰”Ì Ì‰”Ì€ Ì‰ ”Ìƒ Ì‰#”Ì„ Ì‰$”Ì† Ì‰&”Ì” Ì‰4”Ì• Ì‰5”Ì§ Ì‰ÌG”Ì¨ Ì‰ÌH”Ì© Ì‰ÌIÜ $” ÌŠ” ÌŠ” ÌŠ	” ÌŠ” ÌŠ” ÌŠ”$ ÌŠ ”% ÌŠ!”& ÌŠ"”( ÌŠ$”) ÌŠ%”+ ÌŠ'”/ ÌŠ+”0 ÌŠ,”; ÌŠ7”> ÌŠ:”ÌM ÌŠÌI”ÌN ÌŠÌJ”Ìg ÌŠÌc”Ìi ÌŠÌe”Ìj ÌŠÌf”Ìl Ì‹”Ìp Ì‹
+”Ìq Ì‹”Ìs Ì‹”Ìv Ì‹”Ì… Ì‹”Ì† Ì‹ ”Ì‰ Ì‹#”ÌŠ Ì‹$”ÌŒ Ì‹&”Ìš Ì‹4”Ì› Ì‹5”Ì¦ Ì‹Ì@”Ì§ Ì‹ÌA”Ì¨ Ì‹ÌB’” ÌŒ” ÌŒ‘” Ì‘” Ì’” Ì‘” Ì‘˜” Ì’” Ì’” Ì’” Ì’”# Ì’”$ Ì’ ”. Ì’*”/ Ì’+œ” Ì“” Ì“” Ì“” Ì“” Ì“” Ì“”% Ì“!”( Ì“$”7 Ì“3”8 Ì“4”ÌH Ì“ÌD”ÌI Ì“ÌEÜ ” Ì”” Ì”	” Ì”” Ì”” Ì”” Ì”” Ì”” Ì”” Ì””+ Ì”'”, Ì”(”1 Ì”-”3 Ì”/”4 Ì”0”6 Ì”2”8 Ì”4Ü 3” Ì•” Ì•
+” Ì•” Ì•” Ì•” Ì•”( Ì•"”) Ì•#”* Ì•$”, Ì•&”- Ì•'”/ Ì•)”5 Ì•/”7 Ì•1”; Ì•5”< Ì•6”ÌF Ì•Ì@”ÌI Ì•ÌC”ÌM Ì•ÌG”ÌN Ì•ÌH”ÌP Ì•ÌJ”ÌS Ì•ÌM”Ìb Ì•Ì\”Ìc Ì•Ì]”Ìn Ì•Ìh”Ìp Ì–”Ìq Ì–	”Ìu Ì–”Ìv Ì–”Ì€ Ì–”Ìƒ Ì–”Ì‡ Ì–”Ìˆ Ì– ”Ì Ì–(”Ì‘ Ì–)”Ì” Ì–,”Ì˜ Ì–0”Ì™ Ì–1”Ì› Ì–3”Ì Ì–6”Ì­ Ì–ÌE”Ì® Ì–ÌF”Ì¹ Ì–ÌQ”Ìº Ì–ÌR”Ì¼ Ì–ÌT”ÌÂ Ì–ÌZ”ÌÃ Ì–Ì[”ÌÄ Ì–Ì\”ÌÅ Ì–Ì]”ÌÆ Ì–Ì^”ÌÇ Ì–Ì_œ” Ì—” Ì—
+” Ì—” Ì—”  Ì—”& Ì— ”' Ì—!”( Ì—"”* Ì—$”+ Ì—%”, Ì—&”- Ì—'˜” Ì˜” Ì˜
+” Ì˜” Ì˜”  Ì˜”$ Ì˜”& Ì˜ ”' Ì˜!™” Ì™” Ì™
+” Ì™” Ì™” Ì™”# Ì™”$ Ì™”, Ì™&”- Ì™'‘”	 Ìš’” Ì›” Ì›‘” Ì‘” Ì¨”” Ì©” Ì©” Ì©” Ì© ˜” Ìª” Ìª” Ìª” Ìª” Ìª"”$ Ìª/”& Ìª1”' Ìª2”” Ì¬” Ì¬” Ì¬” Ì¬•” Ì­” Ì­” Ì­” Ì­” Ì­—” Ì®” Ì®” Ì®” Ì®” Ì®”! Ì®”" Ì®—” Ì¯” Ì¯” Ì¯” Ì¯” Ì¯”$ Ì¯”% Ì¯—” Ì°” Ì°” Ì°” Ì°” Ì°”  Ì°”! Ì°—” Ì±” Ì±” Ì±”  Ì±”# Ì±”( Ì± ”) Ì±!’” Ì²” Ì²•” Ì³” Ì³” Ì³” Ì³”" Ì³—” Ì´” Ì´” Ì´” Ì´” Ì´”# Ì´”$ Ì´—” Ìµ” Ìµ” Ìµ” Ìµ” Ìµ”! Ìµ”" Ìµ—” Ì¶” Ì¶” Ì¶” Ì¶” Ì¶”  Ì¶”! Ì¶—” Ì·” Ì·” Ì·”  Ì·”# Ì·”' Ì·”( Ì· ’” Ì¸” Ì¸•” Ì¹” Ì¹” Ì¹” Ì¹” Ì¹—” Ìº” Ìº” Ìº” Ìº” Ìº”! Ìº”" Ìº—” Ì»” Ì»” Ì»” Ì»” Ì»”$ Ì»”% Ì»—” Ì¼” Ì¼” Ì¼” Ì¼” Ì¼”! Ì¼”" Ì¼—” Ì½” Ì½” Ì½”  Ì½”# Ì½”( Ì½ ”) Ì½!’” Ì¾” Ì¾•” Ì¿” Ì¿” Ì¿” Ì¿” Ì¿—” ÌÀ” ÌÀ” ÌÀ” ÌÀ” ÌÀ”" ÌÀ”# ÌÀ—” ÌÁ” ÌÁ” ÌÁ” ÌÁ” ÌÁ”! ÌÁ”" ÌÁ—” ÌÂ” ÌÂ” ÌÂ” ÌÂ” ÌÂ”  ÌÂ”! ÌÂ—” ÌÃ” ÌÃ” ÌÃ”  ÌÃ”# ÌÃ”( ÌÃ ”) ÌÃ!’” ÌÄ” ÌÄ•” ÌÅ” ÌÅ” ÌÅ” ÌÅ” ÌÅ—” ÌÆ” ÌÆ” ÌÆ” ÌÆ” ÌÆ”" ÌÆ”# ÌÆ—” ÌÇ” ÌÇ” ÌÇ” ÌÇ” ÌÇ”" ÌÇ”# ÌÇ—” ÌÈ” ÌÈ” ÌÈ” ÌÈ” ÌÈ”  ÌÈ”! ÌÈ—” ÌÉ” ÌÉ” ÌÉ”  ÌÉ”# ÌÉ”( ÌÉ ”) ÌÉ!’” ÌÊ” ÌÊ•” ÌË” ÌË” ÌË” ÌË” ÌË—” ÌÌ” ÌÌ” ÌÌ” ÌÌ” ÌÌ”! ÌÌ”" ÌÌ—” ÌÍ” ÌÍ” ÌÍ” ÌÍ” ÌÍ”! ÌÍ”" ÌÍ—” ÌÎ” ÌÎ” ÌÎ” ÌÎ” ÌÎ”  ÌÎ”! ÌÎ—” ÌÏ” ÌÏ” ÌÏ”  ÌÏ”# ÌÏ”( ÌÏ ”) ÌÏ!’” ÌĞ” ÌĞ•” ÌÑ” ÌÑ” ÌÑ” ÌÑ” ÌÑ—” ÌÒ” ÌÒ” ÌÒ” ÌÒ” ÌÒ”" ÌÒ”# ÌÒ—” ÌÓ” ÌÓ” ÌÓ” ÌÓ” ÌÓ”! ÌÓ”" ÌÓ—” ÌÔ” ÌÔ” ÌÔ” ÌÔ” ÌÔ”  ÌÔ”! ÌÔ—” ÌÕ” ÌÕ” ÌÕ”  ÌÕ”# ÌÕ”( ÌÕ ”) ÌÕ!’” ÌÖ” ÌÖ•” Ì×” Ì×” Ì×” Ì×” Ì×—” ÌØ” ÌØ” ÌØ” ÌØ” ÌØ”! ÌØ”" ÌØ—” ÌÙ” ÌÙ” ÌÙ” ÌÙ” ÌÙ”! ÌÙ”" ÌÙ—” ÌÚ” ÌÚ” ÌÚ” ÌÚ” ÌÚ”  ÌÚ”! ÌÚ—” ÌÛ” ÌÛ” ÌÛ”  ÌÛ”# ÌÛ”( ÌÛ ”) ÌÛ!’” ÌÜ” ÌÜ‘” Ìİ—” ÌŞ” ÌŞ” ÌŞ” ÌŞ” ÌŞ”! ÌŞ”" ÌŞ—” Ìß” Ìß” Ìß” Ìß” Ìß”! Ìß”" Ìß—” Ìà” Ìà” Ìà” Ìà” Ìà”  Ìà”! Ìà—” Ìá” Ìá” Ìá”  Ìá”# Ìá”( Ìá ”) Ìá!’” Ìâ” Ìâ‘”	 Ìã”” Ìå” Ìå” Ìå” Ìå’” Ìæ” Ìæ‘” Ìè‘” Ìê’” Ìë” Ìë’” Ìì”  Ìì–” Ìí” Ìí” Ìí” Ìí” Ìí” ÌíÜ ” Ìî” Ìî	” Ìî” Ìî” Ìî” Ìî” Ìî” Ìî” Ìî”+ Ìî'”, Ìî(”1 Ìî-”3 Ìî/”4 Ìî0”6 Ìî2”8 Ìî4›” Ìï” Ìï
+” Ìï” Ìï” Ìï”  Ìï”0 Ìï*”1 Ìï+”2 Ìï,”3 Ìï-”4 Ìï.œ” Ìğ” Ìğ
+”! Ìğ”$ Ìğ”2 Ìğ,”5 Ìğ/”9 Ìğ3”: Ìğ4”ÌB Ìğ<”ÌE Ìğ?”ÌF ÌğÌ@”ÌG ÌğÌAœ” Ìñ” Ìñ
+” Ìñ” Ìñ”  Ìñ”( Ìñ"”* Ìñ$”; Ìñ5”= Ìñ7”> Ìñ8”? Ìñ9”Ì@ Ìñ:—” Ìò” Ìò” Ìò”" Ìò”# Ìò”+ Ìò%”, Ìò&‘”	 Ìó’” Ìô” Ìô‘” Ìö‘” Ìù˜” Ìú” Ìú” Ìú” Ìú(” Ìú*”( Ìú=”* Ìú?”5 ÌúÌR˜” Ìû” Ìû” Ìû” Ìû” Ìû”# Ìû”, Ìû(”. Ìû*’” Ìü” Ìü‘”	 Ìı’” Ìÿ” Ìÿœ” Í ” Í ” Í ” Í ” Í ” Í ”* Í &”- Í )”< Í 8”= Í 9”ÌM Í ÌI”ÌN Í ÌJ’” Í”$ Í Ÿ” Í” Í” Í” Í” Í”  Í”% Í!”& Í"”1 Í-”4 Í0”8 Í4”9 Í5”ÌI ÍÌE”ÌJ ÍÌF”ÌK ÍÌG’” Í” Íœ” Í” Í” Í” Í” Í” Í”  Í”, Í(”. Í*”0 Í,”1 Í-”2 Í.’” Í” ÍÜ ” Í	” Í	
+” Í	” Í	” Í	”0 Í	,”; Í	7”ÌR Í	ÌN”ÌV Í	ÌR”ÌW Í	ÌS”Ìg Í	Ìc”Ìz Í	Ìv”Ì† Í	Ì‚”Ìˆ Í	Ì„”Ì‰ Í	Ì…”ÌŠ Í	Ì†’” Í”" ÍÜ ” Í” Í” Í” Í” Í”  Í”+ Í'”, Í(”- Í)”. Í*”2 Í.”3 Í/”8 Í4”9 Í5”ÌE ÍÌA”ÌH ÍÌD”ÌL ÍÌH”ÌM ÍÌI”ÌN ÍÌJ”ÌO ÍÌK”ÌP ÍÌL”Ì\ ÍÌX”Ì] ÍÌY” Í” Í” Í” Í”  Í”! Í”& Í"”' Í#”/ Í+”2 Í.”6 Í2”7 Í3”8 Í4’” Í” Í–” Í” Í” Í” Í”# Í”$ Í ’” Í”# Í˜” Í” Í” Í” Í”$ Í ”' Í#”+ Í'”, Í(” Í” Í” Í” Í”" Í”% Í!”) Í%”* Í&”, Í(”/ Í+”> Í:”? Í;”ÌJ ÍÌF”ÌK ÍÌG’” Í”5 Í1” Í” Í” Í” Í” Í” Í” Í” Í”% Í!”& Í"”) Í%”3 Í/”4 Í0” Í” Í” Í” Í” Í” Í” Í” Í” Í”& Í"”' Í#”* Í&”4 Í0”5 Í1’” Í” Í–” Í” Í” Í” Í”! Í”" Í’” Í” Íš” Í” Í” Í” Í”" Í”% Í!”) Í%”* Í&”= Í9”> Í:˜” Í” Í” Í	” Í” Í” Í”! Í”" Í’” Í!”  Í!œ” Í"” Í"” Í"	” Í"” Í"”$ Í" ”% Í"!”* Í"&”, Í"(”1 Í"-”2 Í".”3 Í"/’” Í$”? Í$;” Í%” Í%” Í%” Í%” Í%”% Í%!”( Í%$”, Í%(”- Í%)”/ Í%+”2 Í%.”3 Í%/”4 Í%0š” Í&” Í&” Í&	” Í&” Í&”! Í&”" Í&”/ Í&+”0 Í&,”1 Í&-™” Í(” Í(” Í(	” Í(” Í(”$ Í( ”' Í(#”/ Í(+”0 Í(,™” Í)” Í)” Í)	” Í)” Í)”' Í)#”* Í)&”2 Í).”3 Í)/™” Í*” Í*” Í*	” Í*” Í*”$ Í* ”' Í*#”0 Í*,”1 Í*-’” Í,”( Í,$˜” Í-” Í-” Í-”! Í-”, Í-(”/ Í-+”2 Í-.”3 Í-/’” Í/” Í/” Í0” Í0” Í0” Í0”& Í0"”) Í0%”; Í07”> Í0:”ÌF Í0ÌB”ÌI Í0ÌE”ÌT Í0ÌP”ÌW Í0ÌS”Ìd Í0Ì`”Ìe Í0Ìa™” Í1” Í1” Í1” Í1” Í1”! Í1”$ Í1 ”% Í1!”& Í1"’” Í3”& Í3"›” Í4” Í4” Í4	” Í4” Í4” Í4”" Í4”% Í4!”1 Í4-”Ì@ Í4<”ÌA Í4=Ü ” Í5” Í5” Í5	” Í5” Í5”# Í5”$ Í5 ”, Í5(”- Í5)”1 Í5-”3 Í5/”4 Í50”6 Í52”< Í58”? Í5;”ÌK Í5ÌG”ÌN Í5ÌJ”ÌO Í5ÌK”ÌP Í5ÌL”ÌQ Í5ÌM’” Í7”, Í7(›” Í8” Í8” Í8	” Í8” Í8” Í8”" Í8”* Í8&”2 Í8.”ÌA Í8=”ÌB Í8>š” Í9” Í9” Í9” Í9” Í9” Í9”* Í9&”- Í9)”? Í9;”Ì@ Í9<Ü ” Í:” Í:” Í:	” Í:” Í:”# Í:”$ Í: ”, Í:(”- Í:)”2 Í:.”4 Í:0”5 Í:1”7 Í:3”= Í:9”> Í::”? Í:;’” Í<”- Í<)›” Í=” Í=” Í=	” Í=” Í=” Í=”" Í=”% Í=!”2 Í=.”ÌA Í==”ÌB Í=>˜” Í>” Í>” Í>” Í>” Í>” Í>”) Í>%”* Í>&Ü ” Í?” Í?” Í?	” Í?” Í?”# Í?”$ Í? ”, Í?(”- Í?)”2 Í?.”4 Í?0”5 Í?1”7 Í?3”= Í?9”> Í?:”? Í?;’” ÍA”ÌF ÍAÌB’” ÍB”& ÍB"’” ÍC”6 ÍC2’” ÍD”Ì^ ÍDÌZ’” ÍE”5 ÍE1’” ÍF”< ÍF8’” ÍG” ÍG˜” ÍI” ÍI” ÍI	” ÍI” ÍI”" ÍI”$ ÍI ”% ÍI!’” ÍJ” ÍJ‘” ÍL‘” ÍN’” ÍO” ÍO˜” ÍP” ÍP
+” ÍP” ÍP”' ÍP#”( ÍP$”5 ÍP1”6 ÍP2Ü ” ÍQ” ÍQ
+” ÍQ” ÍQ”# ÍQ”$ ÍQ ”* ÍQ&”+ ÍQ'”, ÍQ(”/ ÍQ+”1 ÍQ-”2 ÍQ.”4 ÍQ0”6 ÍQ2”7 ÍQ3”: ÍQ6”= ÍQ9”> ÍQ:”Ì@ ÍQ<”ÌA ÍQ=”ÌB ÍQ>”ÌC ÍQ?›” ÍS” ÍS” ÍS” ÍS” ÍS” ÍS”  ÍS”" ÍS”% ÍS!”0 ÍS,”1 ÍS-–” ÍT” ÍT” ÍT” ÍT” ÍT” ÍTÜ ” ÍV” ÍV	” ÍV” ÍV” ÍV” ÍV” ÍV” ÍV” ÍV”# ÍV”$ ÍV ”* ÍV&”, ÍV(”- ÍV)”/ ÍV+”1 ÍV-˜” ÍW” ÍW” ÍW”! ÍW”" ÍW”# ÍW”$ ÍW”% ÍW–” ÍX” ÍX
+” ÍX” ÍX”$ ÍX”& ÍX ”” ÍY” ÍY” ÍY” ÍY‘” ÍZ‘”	 Í[˜” Í]” Í]” Í]” Í]” Í]”  Í]”! Í]”" Í]’” Í^” Í^‘” Í`‘” Íp”” Íq” Íq” Íq”% Íq+” Ír” Ír
+” Ír” Ír”+ Ír'”, Ír(”2 Ír.”5 Ír1”ÌD ÍrÌ@”ÌE ÍrÌA”ÌJ ÍrÌF”ÌK ÍrÌG”ÌL ÍrÌH”ÌR ÍrÌN” Ís” Ís
+” Ís”" Ís”, Ís(”/ Ís+”: Ís6”= Ís9”ÌH ÍsÌD”ÌK ÍsÌG”ÌL ÍsÌH”ÌM ÍsÌI”ÌN ÍsÌJ”ÌW ÍsÌS’” Íu” Íuš” Ív” Ív
+” Ív”! Ív”0 Ív,”1 Ív-”7 Ív3”: Ív6”ÌK ÍvÌG”ÌL ÍvÌH’” Íx”" Íx–” Íy” Íy
+” Íy” Íy”  Íy”! Íy’” Í{”  Í{’” Í|”. Í|*’” Í}”7 Í}3’” Í~”1 Í~-˜” Í” Í” Í” Í”( Í$”+ Í'”; Í7”< Í8’” Í” Í–” Í‚” Í‚” Í‚” Í‚” Í‚” Í‚—” Íƒ” Íƒ” Íƒ”, Íƒ&”- Íƒ'”3 Íƒ-”4 Íƒ.‘”	 Í„’” Í†” Í†Ü ” Í‡” Í‡
+” Í‡” Í‡” Í‡”ÌF Í‡ÌB”ÌP Í‡ÌL”Ìg Í‡Ìc”Ìx Í‡Ìt”Ì Í‡Ì‹”ÌŸ Í‡Ì›”Ì³ Í‡Ì¯”ÌÀ Í‡Ì¼”ÌÃ Í‡Ì¿”ÌÄ Í‡ÌÀ”ÌÅ Í‡ÌÁ”” Í‰” Í‰” Í‰” Í‰’” ÍŠ” ÍŠ‘” ÍŒ‘” Í”” Í” Í” Í” Í#™” Í” Í
+” Í” Í” Í”  Í”6 Í2”8 Í4”9 Í5›” Í‘” Í‘” Í‘” Í‘”  Í‘”! Í‘”+ Í‘'”. Í‘*”/ Í‘+”0 Í‘,”1 Í‘-’” Í’” Í’‘” Í”‘” ÍŸ”” Í ” Í ” Í ” Í ˜” Í¡” Í¡” Í¡” Í¡” Í¡#”% Í¡,”' Í¡.”( Í¡/”” Í£” Í£” Í£” Í£•” Í¤” Í¤”  Í¤”! Í¤”$ Í¤’” Í¥” Í¥—” Í¦” Í¦” Í¦”% Í¦”( Í¦ ”1 Í¦)”2 Í¦*—” Í§” Í§” Í§”! Í§”$ Í§”= Í§5”> Í§6™” Í¨” Í¨” Í¨”# Í¨”& Í¨”/ Í¨'”0 Í¨(”6 Í¨.”7 Í¨/—” Í©” Í©” Í©”& Í©”) Í©!”- Í©%”. Í©&—” Íª” Íª” Íª”% Íª”( Íª ”> Íª6”? Íª7’” Í«” Í«•” Í­” Í­”  Í­”! Í­”$ Í­’” Í®” Í®—” Í¯” Í¯” Í¯”% Í¯”( Í¯ ”0 Í¯(”1 Í¯)—” Í°” Í°” Í°”! Í°”$ Í°”3 Í°+”4 Í°,™” Í±” Í±” Í±”# Í±”& Í±”/ Í±'”0 Í±(”4 Í±,”5 Í±-—” Í²” Í²” Í²”$ Í²”' Í²”* Í²"”+ Í²#’” Í³” Í³•” Íµ” Íµ”  Íµ”! Íµ”& Íµ ’” Í¶” Í¶—” Í·” Í·” Í·”% Í·”( Í· ”1 Í·)”2 Í·*—” Í¸” Í¸” Í¸”! Í¸”$ Í¸”= Í¸5”> Í¸6™” Í¹” Í¹” Í¹”# Í¹”& Í¹”/ Í¹'”0 Í¹(”6 Í¹.”7 Í¹/—” Íº” Íº” Íº”& Íº”) Íº!”- Íº%”. Íº&—” Í»” Í»” Í»”% Í»”( Í» ”: Í»2”; Í»3’” Í¼” Í¼•” Í¾” Í¾”  Í¾”! Í¾”% Í¾’” Í¿” Í¿—” ÍÀ” ÍÀ” ÍÀ”% ÍÀ”( ÍÀ ”/ ÍÀ'”0 ÍÀ(—” ÍÁ” ÍÁ” ÍÁ”! ÍÁ”$ ÍÁ”2 ÍÁ*”3 ÍÁ+™” ÍÂ” ÍÂ” ÍÂ”# ÍÂ”& ÍÂ”/ ÍÂ'”0 ÍÂ(”4 ÍÂ,”5 ÍÂ-—” ÍÃ” ÍÃ” ÍÃ”$ ÍÃ”' ÍÃ”) ÍÃ!”* ÍÃ"’” ÍÄ” ÍÄ•” ÍÆ” ÍÆ”  ÍÆ”! ÍÆ”% ÍÆ’” ÍÇ” ÍÇ—” ÍÈ” ÍÈ” ÍÈ”% ÍÈ”( ÍÈ ”0 ÍÈ(”1 ÍÈ)—” ÍÉ” ÍÉ” ÍÉ”! ÍÉ”$ ÍÉ”= ÍÉ5”> ÍÉ6™” ÍÊ” ÍÊ” ÍÊ”# ÍÊ”& ÍÊ”/ ÍÊ'”0 ÍÊ(”6 ÍÊ.”7 ÍÊ/—” ÍË” ÍË” ÍË”& ÍË”) ÍË!”. ÍË&”/ ÍË'—” ÍÌ” ÍÌ” ÍÌ”% ÍÌ”( ÍÌ ”ÌA ÍÌ9”ÌB ÍÌ:’” ÍÍ” ÍÍ•” ÍÏ” ÍÏ”  ÍÏ”! ÍÏ”$ ÍÏ’” ÍĞ” ÍĞ—” ÍÑ” ÍÑ” ÍÑ”% ÍÑ”( ÍÑ ”. ÍÑ&”/ ÍÑ'—” ÍÒ” ÍÒ” ÍÒ”! ÍÒ”$ ÍÒ”1 ÍÒ)”2 ÍÒ*™” ÍÓ” ÍÓ” ÍÓ”# ÍÓ”& ÍÓ”/ ÍÓ'”0 ÍÓ(”4 ÍÓ,”5 ÍÓ-—” ÍÔ” ÍÔ” ÍÔ”$ ÍÔ”' ÍÔ”( ÍÔ ”) ÍÔ!’” ÍÕ” ÍÕ•” Í×” Í×”  Í×”! Í×”& Í× ’” ÍØ” ÍØ—” ÍÙ” ÍÙ” ÍÙ”% ÍÙ”( ÍÙ ”/ ÍÙ'”0 ÍÙ(—” ÍÚ” ÍÚ” ÍÚ”! ÍÚ”$ ÍÚ”2 ÍÚ*”3 ÍÚ+™” ÍÛ” ÍÛ” ÍÛ”# ÍÛ”& ÍÛ”/ ÍÛ'”0 ÍÛ(”4 ÍÛ,”5 ÍÛ-—” ÍÜ” ÍÜ” ÍÜ”$ ÍÜ”' ÍÜ”) ÍÜ!”* ÍÜ"’” Íİ” Íİ•” Íß” Íß”  Íß”! Íß”& Íß ’” Íà” Íà—” Íá” Íá” Íá”% Íá”( Íá ”. Íá&”/ Íá'—” Íâ” Íâ” Íâ”! Íâ”$ Íâ”1 Íâ)”2 Íâ*™” Íã” Íã” Íã”# Íã”& Íã”/ Íã'”0 Íã(”4 Íã,”5 Íã-—” Íä” Íä” Íä”$ Íä”' Íä”( Íä ”) Íä!’” Íå” Íå‘” Íç—” Íè” Íè” Íè”% Íè”( Íè ”. Íè&”/ Íè'—” Íé” Íé” Íé”! Íé”$ Íé”1 Íé)”2 Íé*™” Íê” Íê” Íê”# Íê”& Íê”/ Íê'”0 Íê(”4 Íê,”5 Íê-—” Íë” Íë” Íë”$ Íë”' Íë”( Íë ”) Íë!’” Íì” Íì‘”	 Íí”” Íï” Íï” Íï” Íï’” Íğ” Íğ‘” ÍñÔrH–§version¤file§sources®sourcesContent¥names¨mappingsÀ‘À‘ÀÜ®‘”    ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”  	 ‘”  
+ ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”   ‘”    ‘”  ! ‘”  " ‘”  # ‘”  $ ‘”  % ‘”  & ‘”  ' ‘”  ( ‘”  ) ‘”  * ‘”  + ‘”  , ‘”  - ‘”  . ‘”  / ‘”  0 ‘”  1 ‘”  2 ‘”  3 ‘”  4 ‘”  5 ‘”  6 ‘”  7 ‘”  8 ‘”  9 ‘”  : ‘”  ; ‘”  < ‘”  = ‘”  > ‘”  ? ‘”  Ì@ ‘”  ÌA ‘”  ÌB ‘”  ÌC ‘”  ÌD ‘”  ÌE ‘”  ÌF ‘”  ÌG ‘”  ÌH ‘”  ÌI ‘”  ÌJ ‘”  ÌK ‘”  ÌL ‘”  ÌM ‘”  ÌN ‘”  ÌO ‘”  ÌP ‘”  ÌQ ‘”  ÌR ‘”  ÌS ‘”  ÌT ‘”  ÌU ‘”  ÌV ‘”  ÌW ‘”  ÌX ‘”  ÌY ‘”  ÌZ ‘”  Ì[ ‘”  Ì\ ‘”  Ì] ‘”  Ì^ ‘”  Ì_ ‘”  Ì` ‘”  Ìa ‘”  Ìb ‘”  Ìc ‘”  Ìd ‘”  Ìe ‘”  Ìf ‘”  Ìg ‘”  Ìh ‘”  Ìi ‘”  Ìj ‘”  Ìk ‘”  Ìl ‘”  Ìm ‘”  Ìn ‘”  Ìo ‘”  Ìp ‘”  Ìq ‘”  Ìr ‘”  Ìs ‘”  Ìt ‘”  Ìu ‘”  Ìv ‘”  Ìw ‘”  Ìx ‘”  Ìy ‘”  Ìz ‘”  Ì{ ‘”  Ì| ‘”  Ì} ‘”  Ì~ ‘”  Ì ‘”  Ì€ ‘”  Ì ‘”  Ì‚ ‘”  Ìƒ ‘”  Ì„ ‘”  Ì… ‘”  Ì† ‘”  Ì‡ ‘”  Ìˆ ‘”  Ì‰ ‘”  ÌŠ ‘”  Ì‹ ‘”  ÌŒ ‘”  Ì ‘”  Ì ‘”  Ì ‘”  Ì ‘”  Ì‘ ‘”  Ì’ ‘”  Ì“ ‘”  Ì” ‘”  Ì• ‘”  Ì– ‘”  Ì— ‘”  Ì˜ ‘”  Ì™ ‘”  Ìš ‘”  Ì› ‘”  Ìœ ‘”  Ì ‘”  Ì ‘”  ÌŸ ‘”  Ì  ‘”  Ì¡ ‘”  Ì¢ ‘”  Ì£ ‘”  Ì¤ ‘”  Ì¥ ‘”  Ì¦ ‘”  Ì§ ‘”  Ì¨ ‘”  Ì© ‘”  Ìª ‘”  Ì« ‘”  Ì¬ ‘”  Ì­ ‘”  Ì® ‘”  Ì¯ ‘”  Ì° ‘”  Ì± ‘”  Ì² ‘”  Ì³ ‘”  Ì´ ‘”  Ìµ ‘”  Ì¶ ‘”  Ì· ‘”  Ì¸ ‘”  Ì¹ ‘”  Ìº ‘”  Ì» ‘”  Ì¼ ‘”  Ì½ ‘”  Ì¾ ‘”  Ì¿ ‘”  ÌÀ ‘”  ÌÁ ‘”  ÌÂ ‘”  ÌÃ ‘”  ÌÄ ‘”  ÌÅ ‘”  ÌÆ ‘”  ÌÇ ‘”  ÌÈ ‘”  ÌÉ ‘”  ÌÊ ‘”  ÌË ‘”  ÌÌ ‘”  ÌÍ ‘”  ÌÎ ‘”  ÌÏ ‘”  ÌĞ ‘”  ÌÑ ‘”  ÌÒ ‘”  ÌÓ ‘”  ÌÔ ‘”  ÌÕ ‘”  ÌÖ ‘”  Ì× ‘”  ÌØ ‘”  ÌÙ ‘”  ÌÚ ‘”  ÌÛ ‘”  ÌÜ ‘”  Ìİ ‘”  ÌŞ ‘”  Ìß ‘”  Ìà ‘”  Ìá ‘”  Ìâ ‘”  Ìã ‘”  Ìä ‘”  Ìå ‘”  Ìæ ‘”  Ìç ‘”  Ìè ‘”  Ìé ‘”  Ìê ‘”  Ìë ‘”  Ìì ‘”  Ìí ‘”  Ìî ‘”  Ìï ‘”  Ìğ ‘”  Ìñ ‘”  Ìò ‘”  Ìó ‘”  Ìô ‘”  Ìõ ‘”  Ìö ‘”  Ì÷ ‘”  Ìø ‘”  Ìù ‘”  Ìú ‘”  Ìû ‘”  Ìü ‘”  Ìı ‘”  Ìş ‘”  Ìÿ ‘”  Í  ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í	 ‘”  Í
+ ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í  ‘”  Í! ‘”  Í" ‘”  Í# ‘”  Í$ ‘”  Í% ‘”  Í& ‘”  Í' ‘”  Í( ‘”  Í) ‘”  Í* ‘”  Í+ ‘”  Í, ‘”  Í- ‘”  Í. ‘”  Í/ ‘”  Í0 ‘”  Í1 ‘”  Í2 ‘”  Í3 ‘”  Í4 ‘”  Í5 ‘”  Í6 ‘”  Í7 ‘”  Í8 ‘”  Í9 ‘”  Í: ‘”  Í; ‘”  Í< ‘”  Í= ‘”  Í> ‘”  Í? ‘”  Í@ ‘”  ÍA ‘”  ÍB ‘”  ÍC ‘”  ÍD ‘”  ÍE ‘”  ÍF ‘”  ÍG ‘”  ÍH ‘”  ÍI ‘”  ÍJ ‘”  ÍK ‘”  ÍL ‘”  ÍM ‘”  ÍN ‘”  ÍO ‘”  ÍP ‘”  ÍQ ‘”  ÍR ‘”  ÍS ‘”  ÍT ‘”  ÍU ‘”  ÍV ‘”  ÍW ‘”  ÍX ‘”  ÍY ‘”  ÍZ ‘”  Í[ ‘”  Í\ ‘”  Í] ‘”  Í^ ‘”  Í_ ‘”  Í` ‘”  Ía ‘”  Íb ‘”  Íc ‘”  Íd ‘”  Íe ‘”  Íf ‘”  Íg ‘”  Íh ‘”  Íi ‘”  Íj ‘”  Ík ‘”  Íl ‘”  Ím ‘”  Ín ‘”  Ío ‘”  Íp ‘”  Íq ‘”  Ír ‘”  Ís ‘”  Ít ‘”  Íu ‘”  Ív ‘”  Íw ‘”  Íx ‘”  Íy ‘”  Íz ‘”  Í{ ‘”  Í| ‘”  Í} ‘”  Í~ ‘”  Í ‘”  Í€ ‘”  Í ‘”  Í‚ ‘”  Íƒ ‘”  Í„ ‘”  Í… ‘”  Í† ‘”  Í‡ ‘”  Íˆ ‘”  Í‰ ‘”  ÍŠ ‘”  Í‹ ‘”  ÍŒ ‘”  Í ‘”  Í ‘”  Í ‘”  Í ‘”  Í‘ ‘”  Í’ ‘”  Í“ ‘”  Í” ‘”  Í• ‘”  Í– ‘”  Í— ‘”  Í˜ ‘”  Í™ ‘”  Íš ‘”  Í› ‘”  Íœ ‘”  Í ‘”  Í ‘”  ÍŸ ‘”  Í  ‘”  Í¡ ‘”  Í¢ ‘”  Í£ ‘”  Í¤ ‘”  Í¥ ‘”  Í¦ ‘”  Í§ ‘”  Í¨ ‘”  Í© ‘”  Íª ‘”  Í« ‘”  Í¬ ‘”  Í­ ÔrI’§missing¦pluginÃ¦genAbcÂÔ  ÔrJ”²dynamicImportCache¹exportAllDeclarationCache»exportNamedDeclarationCache«importCache—ÔrK•¤type¥start£endªspecifiers¦source±ImportDeclarationÍnÍ°‘ÔrL”¤type¥start£end¥local¶ImportDefaultSpecifierÍuÍ„ÔrM”¤type¥start£end¤nameªIdentifierÍuÍ„¯CommonConstantsÔrN•¤type¥start£end¥value£raw§LiteralÍŠÍ¯Ù#../common/constants/CommonConstantsÙ%'../common/constants/CommonConstants'K±ImportDeclarationÍ²Íø‘ÔrO•¤type¥start£end¨imported¥local¯ImportSpecifierÍ»ÍÊMªIdentifierÍ»ÍÊ¯EnumeratedValueMªIdentifierÍ»ÍÊ¯EnumeratedValueN§LiteralÍÒÍ÷Ù#../common/constants/CommonConstantsÙ%'../common/constants/CommonConstants'K±ImportDeclarationÍúÍ:‘L¶ImportDefaultSpecifierÍÍMªIdentifierÍÍ®ColorConstantsN§LiteralÍÍ9Ù"../common/constants/ColorConstantsÙ$'../common/constants/ColorConstants'K±ImportDeclarationÍ<Ío’L¶ImportDefaultSpecifierÍCÍLMªIdentifierÍCÍL©PrizeDataO¯ImportSpecifierÍPÍYMªIdentifierÍPÍY©PrizeTypeMªIdentifierÍPÍY©PrizeTypeN§LiteralÍaÍn«./PrizeData­'./PrizeData'K±ImportDeclarationÍqÍ™‘L¶ImportDefaultSpecifierÍxÍƒMªIdentifierÍxÍƒ«FillArcDataN§LiteralÍ‰Í˜­./FillArcData¯'./FillArcData'K±ImportDeclarationÍ›ÍÇ‘L¶ImportDefaultSpecifierÍ¢Í¨MªIdentifierÍ¢Í¨¦LoggerN§LiteralÍ®ÍÆ¶../common/utils/Logger¸'../common/utils/Logger'K±ImportDeclarationÍÉÍ‘L¶ImportDefaultSpecifierÍĞÍßMªIdentifierÍĞÍß¯CheckEmptyUtilsN§LiteralÍåÍ¿../common/utils/CheckEmptyUtilsÙ!'../common/utils/CheckEmptyUtils'
