@@ -19,8 +19,9 @@
 
 - **持续彩带庆祝特效**：中奖弹窗显示期间，彩带粒子持续滚落，营造强烈的中奖氛围。
 
-## 📂项目结构
+## 📂 项目结构
 
+```
 entry/src/main/ets/
 ├── common/
 │   └── constants/
@@ -45,12 +46,13 @@ entry/src/main/ets/
     ├── DrawModel.ets               # 转盘绘制与抽奖逻辑
     ├── FillArcData.ets             # 扇区数据模型
     └── PrizeData.ets               # 奖项数据模型
+```
 
 ## 🚀 如何运行
 
 1. **环境要求**：安装 DevEco Studio（NEXT 版本）。
 2. **克隆项目**：
-   git clone https://github.com/OSSD-Course-SYSU-2/2026Spring-25307172-Lab1.git
+   git clone https://github.com/OSSD-Course-SYSU-2/LotteryWheel-25307172.git
 3. **打开项目**：用 DevEco Studio 打开，等待依赖同步完成。
 4. **运行**：连接真机或启动模拟器，点击运行按钮即可。
 
@@ -71,8 +73,6 @@ entry/src/main/ets/
 - 转盘绘制逻辑的优化与 bug 修复
 - 彩带特效方案的多次迭代（最终选用原生 Particle 组件）
 - README 文档的结构化生成
-
-所有修改均已整合在项目代码中，可通过 Git 提交记录追溯。
 
 ## 📄许可证
 
