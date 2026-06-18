@@ -14,6 +14,7 @@
  */
 
 import { window } from '@kit.ArkUI';
+import { mediaquery } from '@kit.ArkUI';
 import Logger from '../common/utils/Logger';
 import DrawModel from '../viewmodel/DrawModel';
 import PrizeDialog from '../view/PrizeDialog';
@@ -38,7 +39,11 @@ struct CanvasPage {
   @State enableFlag: boolean = true;
   @State prizeData: PrizeData = new PrizeData();
   @State isSpinning: boolean = false;
-  
+  @State currentBreakpoint: string = 'md';
+  private smListener: mediaquery.MediaQueryListener | null = null;
+  private mdListener: mediaquery.MediaQueryListener | null = null;
+  private lgListener: mediaquery.MediaQueryListener | null = null;
+
   dialogController: CustomDialogController = new CustomDialogController({
     builder: PrizeDialog({
       prizeData: $prizeData,
@@ -69,6 +74,48 @@ struct CanvasPage {
       .catch((error: Error) => {
         Logger.error('Failed to obtain the window size. Cause: ' + JSON.stringify(error));
       })
+    // 同步 currentBreakpoint 到 AppStorage
+    AppStorage.setOrCreate('currentBreakpoint', this.currentBreakpoint);
+    // 注册 mediaquery 监听器
+    this.smListener = mediaquery.matchMediaSync('(320vp<=width)<600vp');
+    this.smListener.on('change', (result: mediaquery.MediaQueryResult) => {
+      if (result.matches) {
+        this.getUIContext().animateTo({ duration: 300, curve: Curve.EaseInOut }, () => {
+          this.currentBreakpoint = 'sm';
+        });
+        AppStorage.setOrCreate('currentBreakpoint', 'sm');
+      }
+    });
+    this.mdListener = mediaquery.matchMediaSync('(600vp<=width)<840vp');
+    this.mdListener.on('change', (result: mediaquery.MediaQueryResult) => {
+      if (result.matches) {
+        this.getUIContext().animateTo({ duration: 300, curve: Curve.EaseInOut }, () => {
+          this.currentBreakpoint = 'md';
+        });
+        AppStorage.setOrCreate('currentBreakpoint', 'md');
+      }
+    });
+    this.lgListener = mediaquery.matchMediaSync('(840vp<=width)');
+    this.lgListener.on('change', (result: mediaquery.MediaQueryResult) => {
+      if (result.matches) {
+        this.getUIContext().animateTo({ duration: 300, curve: Curve.EaseInOut }, () => {
+          this.currentBreakpoint = 'lg';
+        });
+        AppStorage.setOrCreate('currentBreakpoint', 'lg');
+      }
+    });
+  }
+
+  aboutToDisappear() {
+    if (this.smListener) {
+      this.smListener.off('change');
+    }
+    if (this.mdListener) {
+      this.mdListener.off('change');
+    }
+    if (this.lgListener) {
+      this.lgListener.off('change');
+    }
   }
 
   build() {
@@ -98,7 +145,7 @@ struct CanvasPage {
             this.startAnimator();
           }
         })
-        
+
       // Title text
       Text('幸运大转盘')
         .fontSize(28)
@@ -130,16 +177,16 @@ struct CanvasPage {
    */
   startAnimator() {
     this.isSpinning = true;
-    
+
     // Step 1: Determine the prize first (weighted random)
     let targetIndex = this.drawModel.getWeightedRandomIndex();
-    
+
     // Step 2: Calculate the rotation angle to stop at the target prize
     let targetAngle = this.drawModel.calculateRotationAngle(targetIndex);
-    
+
     // Step 3: Get prize information
     this.prizeData = this.drawModel.getPrizeData(targetIndex + 1);
-    
+
     // 调试日志：输出目标奖项索引和最终角度
     Logger.info(`[CanvasPage] 抽奖结果: targetIndex=${targetIndex}, targetAngle=${targetAngle}°, prizeName=${this.prizeData.displayName}`);
 

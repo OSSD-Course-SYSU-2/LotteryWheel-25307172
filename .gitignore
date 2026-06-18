@@ -1,0 +1,6 @@
+# 构建缓存和临时文件
+.hvigor/
+.arts/
+build/
+entry/build/
+*.log
